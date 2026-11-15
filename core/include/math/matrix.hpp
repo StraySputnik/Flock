@@ -24,9 +24,9 @@ namespace Flock::Math {
 
     static Matrix4 translation(T x, T y, T z) {
       Matrix4 mat   = identity();
-      mat.get(0, 3) = x;
-      mat.get(1, 3) = y;
-      mat.get(2, 3) = z;
+      mat.get(3, 0) = x;
+      mat.get(3, 1) = y;
+      mat.get(3, 2) = z;
       return mat;
     }
 
@@ -72,14 +72,25 @@ namespace Flock::Math {
       return mat;
     }
 
+    static Matrix4 orthographic(const T right, const T left, const T top, const T bottom, const T near, const T far) {
+      Matrix4 m   = Matrix4::identity();
+      m.get(0, 0) = 2.0 / (right - left);
+      m.get(1, 1) = 2.0 / (top - bottom);
+      m.get(2, 2) = 1.0 / (far - near);
+      m.get(3, 0) = -((right + left) / (right - left));
+      m.get(3, 1) = -((top + bottom) / (top - bottom));
+      m.get(3, 2) = -(near / (far - near));
+      return m;
+    }
+
     static Matrix4 perspective(const T fov_degrees, const T aspect_ratio, const T near, const T far) {
-      const T t = 1.0 / tanf(fov_degrees * DEG_TO_RAD * 0.5);
-      Matrix4   m = Matrix4::zero();
+      const T t   = 1.0 / tanf(fov_degrees * DEG_TO_RAD * 0.5);
+      Matrix4 m   = Matrix4::zero();
       m.get(0, 0) = t / aspect_ratio;
       m.get(1, 1) = t;
       m.get(2, 2) = far / (far - near);
-      m.get(2, 3) = -near * far / (far - near);
-      m.get(3, 2) = 1.0;
+      m.get(3, 2) = -near * far / (far - near);
+      m.get(2, 3) = 1.0;
       return m;
     }
 

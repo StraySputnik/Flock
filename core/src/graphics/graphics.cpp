@@ -2,60 +2,75 @@
 
 namespace Flock::Graphics {
   Uniform Uniform::from_i32(const i32 value) {
-    return Uniform{.i = value, .type = UniformType::I32};
+    Uniform uniform{};
+    uniform.i32_  = value;
+    uniform.type_ = UniformType::I32;
+    return uniform;
   }
 
   Uniform Uniform::from_f32(const f32 value) {
-    return Uniform{.f = value, .type = UniformType::F32};
+    Uniform uniform{};
+    uniform.f32_  = value;
+    uniform.type_ = UniformType::F32;
+    return uniform;
   }
 
   Uniform Uniform::from_vec2f(const Vector2f value) {
-    return Uniform{.v2f = value, .type = UniformType::Vec2f};
+    Uniform uniform{};
+    uniform.vec2f_ = value;
+    uniform.type_  = UniformType::Vec2f;
+    return uniform;
   }
 
   Uniform Uniform::from_vec3f(const Vector3f value) {
-    return Uniform{.v3f = value, .type = UniformType::Vec3f};
+    Uniform uniform{};
+    uniform.vec3f_ = value;
+    uniform.type_  = UniformType::Vec3f;
+    return uniform;
   }
 
   Uniform Uniform::from_vec4f(const Vector4f value) {
-    return Uniform{.v4f = value, .type = UniformType::Vec4f};
+    Uniform uniform{};
+    uniform.vec4f_ = value;
+    uniform.type_  = UniformType::Vec4f;
+    return uniform;
   }
 
   Maybe<i32> Uniform::get_i32() const {
-    if (type == UniformType::I32) {
-      return i;
+    if (type_ == UniformType::I32) {
+      return i32_;
     }
 
     return {};
   }
 
   Maybe<f32> Uniform::get_f32() const {
-    if (type == UniformType::F32) {
-      return f;
+    if (type_ == UniformType::F32) {
+      return f32_;
     }
 
     return {};
   }
 
   Maybe<Vector2f> Uniform::get_vec2f() const {
-    if (type == UniformType::Vec2f) {
-      return v2f;
+    if (type_ == UniformType::Vec2f) {
+      return vec2f_;
     }
 
     return {};
   }
 
   Maybe<Vector3f> Uniform::get_vec3f() const {
-    if (type == UniformType::Vec3f) {
-      return v3f;
+    if (type_ == UniformType::Vec3f) {
+      return vec3f_;
     }
 
     return {};
   }
 
   Maybe<Vector4f> Uniform::get_vec4f() const {
-    if (type == UniformType::Vec4f) {
-      return v4f;
+    if (type_ == UniformType::Vec4f) {
+      return vec4f_;
     }
 
     return {};

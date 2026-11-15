@@ -43,7 +43,7 @@ namespace Flock::Asset {
 
       if (filepath.extension() == "wgsl") {
         auto path = filepath.relative_to(asset_directory).get();
-        loader.load<Pipeline>(path);
+        loader.load<Shader>(path);
       }
 
       if (filepath.extension() == "mat") {
@@ -85,8 +85,8 @@ namespace Flock::Asset {
         unload<Image>({.id = id});
       } else if (asset.type == AssetType::Mesh) {
         unload<Mesh>({.id = id});
-      } else if (asset.type == AssetType::Pipeline) {
-        unload<Pipeline>({.id = id});
+      } else if (asset.type == AssetType::Shader) {
+        unload<Shader>({.id = id});
       } else if (asset.type == AssetType::Material) {
         unload<Material>({.id = id});
       } else {
@@ -136,12 +136,16 @@ namespace Flock::Asset {
 
       const f32 x  = scene.attrib.vertices.ptr[3 * vertex_index + 0];
       const f32 y  = scene.attrib.vertices.ptr[3 * vertex_index + 1];
-      const f32 z  = scene.attrib.vertices.ptr[3 * vertex_index + 2];
-      const f32 u  = scene.attrib.texcoords.ptr[2 * tex_coord_index + 0];
-      const f32 v  = scene.attrib.texcoords.ptr[2 * tex_coord_index + 1];
+      const f32 z  = -scene.attrib.vertices.ptr[3 * vertex_index + 2]; // OBJ is right-handed
       const f32 nx = scene.attrib.normals.ptr[3 * normal_index + 0];
       const f32 ny = scene.attrib.normals.ptr[3 * normal_index + 1];
       const f32 nz = scene.attrib.normals.ptr[3 * normal_index + 2];
+
+      f32 u = 0.0f, v = 0.0f;
+      if (scene.attrib.texcoords.ptr) {
+        u = scene.attrib.texcoords.ptr[2 * tex_coord_index + 0];
+        v = scene.attrib.texcoords.ptr[2 * tex_coord_index + 1];
+      }
 
       result.vertices.push(Vector3f::xyz(x, y, z));
       result.normals.push(Vector3f::xyz(nx, ny, nz));
@@ -205,7 +209,7 @@ namespace Flock::Asset {
     return result;
   }
 
-  Maybe<Pipeline> AssetLoader::load_shader_impl(const Filepath &asset_path) {
+  Maybe<Shader> AssetLoader::load_shader_impl(const Filepath &asset_path) {
     using FileSystem::File;
     Maybe<File> file = File::open(asset_path, FileMode::ReadOnly);
     if (!file) {
@@ -218,11 +222,8 @@ namespace Flock::Asset {
       return {};
     }
 
-    Pipeline result{};
-    result.shader = string.move();
-
     LOG_INF("Loaded shader %s", asset_path.to_string().c_str());
-    return result;
+    return Shader{.source = string.move()};
   }
 
   Maybe<Material> AssetLoader::load_material_impl(const Filepath &asset_path) {
@@ -249,8 +250,8 @@ namespace Flock::Asset {
 
     Material                   result{};
     Serial::JSON::Deserializer deserializer = Serial::JSON::Deserializer::create(obj);
-    if (!deserializer.serialize("pipeline", result.pipeline)) {
-      LOG_ERR("Failed to load material %s: failed to deserialize pipeline", asset_path.to_string().c_str());
+    if (!deserializer.serialize("shader_path", result.shader_path)) {
+      LOG_ERR("Failed to load material %s: failed to deserialize shader_path", asset_path.to_string().c_str());
       return {};
     }
 

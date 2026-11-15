@@ -210,7 +210,7 @@ namespace Flock::SDL {
   }
 
   Maybe<Window> Window::create(WindowConfig config) {
-    if (s_window_count_ == 0) {
+    if (window_count_ == 0) {
       ASSERT(start_sdl(), "Failed to initialize SDL");
     }
 
@@ -230,7 +230,7 @@ namespace Flock::SDL {
     window.config_       = config;
     window.should_close_ = false;
 
-    s_window_count_++;
+    window_count_++;
     return window;
   }
 
@@ -271,14 +271,14 @@ namespace Flock::SDL {
       return;
     }
 
-    if (s_window_count_ == 0) {
+    if (window_count_ == 0) {
       stop_sdl();
     }
 
     SDL_DestroyWindow(window_ptr_);
     window_ptr_   = nullptr;
     should_close_ = false;
-    s_window_count_--;
+    window_count_--;
   }
 
   void Window::resize(u16 w, u16 h) {

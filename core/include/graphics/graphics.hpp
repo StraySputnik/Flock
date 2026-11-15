@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common.hpp"
+#include "collect/array.hpp"
 #include "collect/hash_map.hpp"
 #include "collect/string.hpp"
 #include "math/color.hpp"
@@ -20,12 +21,35 @@ namespace Flock::Graphics {
     u32           height = 0;
   };
 
+  enum class FilterMode : u8 {
+    Nearest,
+    Linear,
+  };
+
+  enum class WrapMode : u8 {
+    Repeat,
+    Clamp,
+    Mirror,
+  };
+
+  struct FLK_API Sampler {
+    FilterMode min_filter    = FilterMode::Linear;
+    FilterMode mag_filter    = FilterMode::Linear;
+    FilterMode mipmap_filter = FilterMode::Linear;
+    WrapMode   wrap_mode     = WrapMode::Repeat;
+  };
+
+  struct FLK_API Texture2D {
+    String  image_path = {};
+    Sampler sampler    = {};
+  };
+
   enum class FaceWinding : u8 {
     CW,
     CCW,
   };
 
-  enum class CullingMode : u8 {
+  enum class CullMode : u8 {
     None,
     BackFace,
     FrontFace,
@@ -41,6 +65,7 @@ namespace Flock::Graphics {
 
   enum class CompareMode: u8 {
     Always,
+    Never,
     Less,
     LEqual,
     Greater,
@@ -49,34 +74,27 @@ namespace Flock::Graphics {
     NEqual,
   };
 
-  struct FLK_API Pipeline {
-    String      shader        = {};
-    FaceWinding winding       = FaceWinding::CW;
-    CullingMode culling       = CullingMode::BackFace;
-    BlendMode   blending      = BlendMode::SrcAlpha;
-    CompareMode depth_compare = CompareMode::Less;
-    bool        depth_write   = true;
-  };
-
   enum class UniformType : u8 {
     I32,
     F32,
     Vec2f,
     Vec3f,
     Vec4f,
+    Tex2D,
   };
 
-  struct FLK_API Uniform {
+  class FLK_API Uniform {
     union {
-      i32      i = 0;
-      f32      f;
-      Vector2f v2f;
-      Vector3f v3f;
-      Vector4f v4f;
+      i32      i32_ = 0;
+      f32      f32_;
+      Vector2f vec2f_;
+      Vector3f vec3f_;
+      Vector4f vec4f_;
     };
 
-    UniformType type = UniformType::I32;
+    UniformType type_ = UniformType::I32;
 
+  public:
     static Uniform from_i32(i32 value);
     static Uniform from_f32(f32 value);
     static Uniform from_vec2f(Vector2f value);
@@ -90,22 +108,70 @@ namespace Flock::Graphics {
     [[nodiscard]] Maybe<Vector4f> get_vec4f() const;
   };
 
-  struct FLK_API Material {
-    HashMap<String, Uniform> uniforms      = {};
-    String                   pipeline = {};
+  struct FLK_API Shader {
+    String source = "";
+  };
 
-    void set_pipeline(const StringSlice path) { pipeline = path.to_string(); }
-    void reset_pipeline() { pipeline = {}; }
+  struct FLK_API Material {
+    static constexpr usize TEX_COUNT   = 8;
+    static constexpr u8    COLOR       = 0;
+    static constexpr u8    ROUGHNESS   = 1;
+    static constexpr u8    METALLIC    = 2;
+    static constexpr u8    NORMAL      = -1;
+    static constexpr u8    TEX0        = 4;
+    static constexpr u8    TEX1        = 5;
+    static constexpr u8    TEX2        = 6;
+    static constexpr u8    TEX3        = 7;
+    static constexpr u8    INVALID_TEX = TEX_COUNT;
+
+    String                      shader_path = {};
+    HashMap<String, Uniform>    uniforms    = {};
+    Array<Texture2D, TEX_COUNT> textures    = {};
+
+    Color4u8 color     = Color4u8::white();
+    f32      roughness = 0.5f;
+    f32      metallic  = 0.2f;
+
+    FaceWinding face_winding  = FaceWinding::CCW;
+    CullMode    cull_mode     = CullMode::BackFace;
+    BlendMode   blend_mode    = BlendMode::SrcAlpha;
+    CompareMode depth_compare = CompareMode::LEqual;
+    bool        depth_write   = true;
 
     void     set_uniform(const String &name, const Uniform &value) { uniforms[name] = value; }
     Uniform *get_uniform(const String &name) { return uniforms.get(name); }
     void     remove_uniform(const String &name) { uniforms.remove(name); }
+
+    Texture2D color_texture() {
+      ASSERT(COLOR != INVALID_TEX, "Invalid texture");
+      return textures[COLOR];
+    }
+
+    Texture2D roughness_texture() {
+      ASSERT(ROUGHNESS != INVALID_TEX, "Invalid texture");
+      return textures[ROUGHNESS];
+    }
+
+    Texture2D metallic_texture() {
+      ASSERT(METALLIC != INVALID_TEX, "Invalid texture");
+      return textures[METALLIC];
+    }
+
+    Texture2D normal_texture() {
+      ASSERT(NORMAL != INVALID_TEX, "Invalid texture");
+      return textures[NORMAL];
+    }
+
+    Texture2D texture(u8 num) {
+      ASSERT(num < 4 && TEX0 + num != INVALID_TEX, "Invalid texture");
+      return textures[TEX0 + num];
+    }
   };
 }
 
 namespace Flock {
   using Graphics::Mesh;
   using Graphics::Image;
-  using Graphics::Pipeline;
+  using Graphics::Shader;
   using Graphics::Material;
 }

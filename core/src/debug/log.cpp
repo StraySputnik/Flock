@@ -3,7 +3,7 @@
 #include "time/time.hpp"
 
 namespace Flock::Debug {
-  HashMap<String, Logger> Logger::s_loggers_ = {};
+  HashMap<String, Logger> Logger::loggers_ = {};
 
   String Logger::format(const StringSlice slice, const char *name, const LogLevel level) {
     String result = {};

@@ -9,11 +9,11 @@ A C++ game engine inspired by Bevy (hence the name).
 - [x] ECS
 - [x] Windowing
 - [x] Asset loading
+- [x] Serialization
 - [ ] Graphics
 - [ ] Input
 - [ ] Audio
 - [ ] Physics
-- [ ] Serialization
 - [ ] In-game GUI
 - [ ] Editor GUI
 - [ ] Editor

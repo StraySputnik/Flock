@@ -38,15 +38,14 @@ namespace Flock::Math {
       return quat;
     }
 
+    // YXZ Rotation Order
     static Quaternion euler(Vector3f euler_angles_degrees) {
-      // YZX Rotation Order
       auto [x, y, z] = euler_angles_degrees;
       return euler(x, y, z);
     }
 
+    // YXZ Rotation Order
     static Quaternion euler(f32 x_degrees, f32 y_degrees, f32 z_degrees) {
-      // YZX Rotation Order
-
       Quaternion quat{};
       const f32  ax = x_degrees * DEG_TO_RAD;
       const f32  ay = y_degrees * DEG_TO_RAD;
@@ -59,10 +58,10 @@ namespace Flock::Math {
       const f32 cx = cosf(ax / 2.0f);
       const f32 sx = sinf(ax / 2.0f);
 
-      quat.w = cy * cz * cx - sy * sz * sx;
-      quat.x = cy * cz * sx + sy * sz * cx;
-      quat.y = sy * cz * cx + cy * sz * sx;
-      quat.z = cy * sz * cx - sy * cz * sx;
+      quat.w = cz * cx * cy - sz * sx * sy;
+      quat.x = cz * cx * sy + sz * sx * cy;
+      quat.y = sz * cx * cy + cz * sx * sy;
+      quat.z = cz * sx * cy - sz * cx * sy;
       return quat;
     }
 

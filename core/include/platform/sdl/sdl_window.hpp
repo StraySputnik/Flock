@@ -8,7 +8,7 @@ struct SDL_Window;
 
 namespace Flock::SDL {
   class FLK_API Window : public Flock::Window {
-    inline static usize s_window_count_ = 0;
+    inline static usize window_count_ = 0;
 
     SDL_Window *         window_ptr_   = nullptr;
     WindowConfig         config_       = {};

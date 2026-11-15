@@ -24,7 +24,7 @@ namespace Flock::Asset {
   enum class AssetType : u8 {
     Mesh,
     Image,
-    Pipeline,
+    Shader,
     Material,
   };
 
@@ -34,8 +34,8 @@ namespace Flock::Asset {
       return AssetType::Mesh;
     } else if constexpr (std::is_same_v<T, Image>) {
       return AssetType::Image;
-    } else if constexpr (std::is_same_v<T, Pipeline>) {
-      return AssetType::Pipeline;
+    } else if constexpr (std::is_same_v<T, Shader>) {
+      return AssetType::Shader;
     } else if constexpr (std::is_same_v<T, Material>) {
       return AssetType::Material;
     } else {
@@ -53,6 +53,10 @@ namespace Flock::Asset {
       return {
         .id = get_asset_id(filepath),
       };
+    }
+
+    static constexpr AssetHandle from_path(StringSlice filepath) {
+      return from_path(filepath.to_string().c_str());
     }
 
     static constexpr AssetHandle from_path(const Filepath &filepath) {
@@ -100,7 +104,7 @@ namespace Flock::Asset {
         data = std::move(load_mesh_impl(path));
       } else if constexpr (std::is_same_v<T, Image>) {
         data = std::move(load_image_impl(path));
-      } else if constexpr (std::is_same_v<T, Pipeline>) {
+      } else if constexpr (std::is_same_v<T, Shader>) {
         data = std::move(load_shader_impl(path));
       } else if constexpr (std::is_same_v<T, Material>) {
         data = std::move(load_material_impl(path));
@@ -186,7 +190,7 @@ namespace Flock::Asset {
   private:
     static Maybe<Mesh>     load_mesh_impl(const Filepath &asset_path);
     static Maybe<Image>    load_image_impl(const Filepath &asset_path);
-    static Maybe<Pipeline> load_shader_impl(const Filepath &asset_path);
+    static Maybe<Shader>   load_shader_impl(const Filepath &asset_path);
     static Maybe<Material> load_material_impl(const Filepath &asset_path);
   };
 }

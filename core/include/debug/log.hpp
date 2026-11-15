@@ -72,7 +72,7 @@ namespace Flock::Debug {
   };
 
   class FLK_API Logger {
-    static HashMap<String, Logger> s_loggers_;
+    static HashMap<String, Logger> loggers_;
 
     LoggerConfig config_ = {};
     String       name_   = {};
@@ -81,33 +81,33 @@ namespace Flock::Debug {
 
   public:
     static Logger &create(const char *name, const LoggerConfig &config) {
-      ASSERT(!s_loggers_.has(String::from_c_str(name)), "Logger already exists");
+      ASSERT(!loggers_.has(String::from_c_str(name)), "Logger already exists");
       if (config.ansi) {
         enable_ansi();
       }
 
-      s_loggers_[String::from_c_str(name)].config_ = config;
-      s_loggers_[String::from_c_str(name)].name_   = String::from_c_str(name);
-      return s_loggers_[String::from_c_str(name)];
+      loggers_[String::from_c_str(name)].config_ = config;
+      loggers_[String::from_c_str(name)].name_   = String::from_c_str(name);
+      return loggers_[String::from_c_str(name)];
     }
 
     static Logger &create(const StringSlice name, const LoggerConfig &config) {
-      ASSERT(!s_loggers_.has(name.to_string()), "Logger already exists");
+      ASSERT(!loggers_.has(name.to_string()), "Logger already exists");
       if (config.ansi) {
         enable_ansi();
       }
 
-      s_loggers_[name.to_string()].config_ = config;
-      s_loggers_[name.to_string()].name_   = name.to_string();
-      return s_loggers_[name.to_string()];
+      loggers_[name.to_string()].config_ = config;
+      loggers_[name.to_string()].name_   = name.to_string();
+      return loggers_[name.to_string()];
     }
 
     static void remove(const StringSlice name) {
-      s_loggers_.remove(name.to_string());
+      loggers_.remove(name.to_string());
     }
 
     static Logger *get(const char *name) {
-      return s_loggers_.get(String::from_c_str(name));
+      return loggers_.get(String::from_c_str(name));
     }
 
     static Logger &get_or_create(const char *name, const LoggerConfig &config = {}) {
@@ -127,7 +127,7 @@ namespace Flock::Debug {
     }
 
     static Logger *get(const StringSlice name) {
-      return s_loggers_.get(name.to_string());
+      return loggers_.get(name.to_string());
     }
 
     void configure(const LoggerConfig &config) {

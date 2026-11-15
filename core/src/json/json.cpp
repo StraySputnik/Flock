@@ -396,7 +396,7 @@ namespace Flock::JSON {
         continue;
       }
 
-      if (!(is_alphanum(c) || c == '.' || c == '-' || c == '+') && !str.is_empty()) {
+      if (!string && !(is_alphanum(c) || c == '.' || c == '-' || c == '+') && !str.is_empty()) {
         Maybe boolean  = str.to_bool();
         Maybe integer  = str.to_i64();
         Maybe floating = str.to_f64();

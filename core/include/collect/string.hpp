@@ -96,6 +96,7 @@ namespace Flock {
     void shrink_to_fit();
 
     [[nodiscard]] usize       len() const;
+    [[nodiscard]] usize       size() const;
     [[nodiscard]] usize       capacity() const;
     [[nodiscard]] Allocator * allocator() const;
     [[nodiscard]] bool        is_empty() const;

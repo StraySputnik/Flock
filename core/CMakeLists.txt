@@ -57,6 +57,9 @@ add_library(
         include/serial/serial.hpp
         include/serial/json/json_serial.hpp
         src/serial/json/json_serial.cpp
+        include/graphics/sokol/sokol.hpp
+        src/graphics/sokol/sokol.cpp
+        include/collect/array.hpp
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/include)

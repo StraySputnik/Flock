@@ -31,7 +31,7 @@ namespace Flock {
 
   struct FLK_API WindowConfig {
     String name   = String::from_c_str("Flock");
-    u16    width  = 1080;
+    u16    width  = 720;
     u16    height = 720;
   };
 

@@ -42,7 +42,9 @@ namespace Flock {
     Vec() = default;
 
     Vec(const Vec &other) {
-      static_assert(std::is_copy_constructible_v<T>, "T must be copy-constructible");
+      if constexpr (!std::is_copy_constructible_v<T>) {
+        ASSERT(false, "T must be copy-constructible");
+      }
 
       allocator_ = Allocator::get_global();
       len_       = other.len_;
@@ -69,7 +71,9 @@ namespace Flock {
     }
 
     Vec &operator=(const Vec &other) {
-      static_assert(std::is_copy_assignable_v<T>, "T must be copy-assignable");
+      if constexpr (!std::is_copy_assignable_v<T>) {
+        ASSERT(false, "T must be copy-assignable");
+      }
 
       if (this == &other) {
         return *this;
@@ -180,6 +184,10 @@ namespace Flock {
 
     [[nodiscard]] usize len() const {
       return len_;
+    }
+
+    [[nodiscard]] usize size() const {
+      return len_ * sizeof(T);
     }
 
     [[nodiscard]] usize capacity() const {

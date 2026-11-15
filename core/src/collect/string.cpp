@@ -285,6 +285,14 @@ namespace Flock {
     return chars_.len() - 1;
   }
 
+  usize String::size() const {
+    if (chars_.size() == 0) {
+      return 0;
+    }
+
+    return chars_.size() - 1;
+  }
+
   usize String::capacity() const {
     if (chars_.capacity() == 0) {
       return 0;
@@ -729,7 +737,7 @@ namespace Flock {
 
   String to_string(i32 value) {
     char buf[11] = {};
-    snprintf(buf, 11, "%i", value);
+    snprintf(buf, 11, "%i", int(value));
     return String::from_c_str(buf);
   }
 
@@ -742,7 +750,7 @@ namespace Flock {
 
   String to_string(i64 value) {
     char buf[20] = {};
-    snprintf(buf, 20, "%li", value);
+    snprintf(buf, 20, "%lli", (long long) (value));
     return String::from_c_str(buf);
   }
 

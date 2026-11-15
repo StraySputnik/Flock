@@ -12,11 +12,12 @@ namespace {
     void *                         userdata1,
     void * /*userdata2*/
   ) {
+    auto logger = Flock::Debug::Logger::get_or_create("WebGPU");
     auto *res = static_cast<Flock::Maybe<WGPUAdapter> *>(userdata1);
     if (status == WGPURequestAdapterStatus_Success) {
       *res = adapter;
     } else {
-      LOG_FTL("Adapter request failed: %.*s\n", message.length, message.data);
+      logger.log_ftl("Adapter request failed: %.*s\n", message.length, message.data);
       PANIC();
     }
   }
@@ -28,11 +29,12 @@ namespace {
     void *                        userdata1,
     void * /*userdata2*/
   ) {
+    auto logger = Flock::Debug::Logger::get_or_create("WebGPU");
     auto *res = static_cast<Flock::Maybe<WGPUDevice> *>(userdata1);
     if (status == WGPURequestDeviceStatus_Success) {
       *res = device;
     } else {
-      LOG_FTL("Device request failed: %.*s\n", message.length, message.data);
+      logger.log_ftl("Device request failed: %.*s", message.length, message.data);
       PANIC();
     }
   }
@@ -44,13 +46,14 @@ namespace {
     void *,
     void *
   ) {
-    LOG_FTL("WebGPU error (%d): %.*s\n", type, message.length, message.data);
+    auto logger = Flock::Debug::Logger::get_or_create("WebGPU");
+    logger.log_ftl("WebGPU error (%d): %.*s", type, message.length, message.data);
     PANIC();
   }
 }
 
 namespace Flock::Graphics::Sokol::WGPU {
-  static i32 s_allowed_formats[2] = {
+  static constexpr i32 ALLOWED_FORMATS[2] = {
     WGPUTextureFormat_BGRA8Unorm,
     WGPUTextureFormat_RGBA8Unorm
   };
@@ -193,7 +196,7 @@ namespace Flock::Graphics::Sokol::WGPU {
     Maybe<i32> result = {};
     for (usize i = 0; i < caps.formatCount; i++) {
       const auto fmt = caps.formats[i];
-      for (const i32 allowed_fmt: s_allowed_formats) {
+      for (const i32 allowed_fmt: ALLOWED_FORMATS) {
         if (fmt != allowed_fmt) {
           continue;
         }
