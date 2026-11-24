@@ -125,7 +125,7 @@ namespace Flock {
       }
 
       if (len_ > cap_) {
-        UNREACHABLE(); // For a gcc warning
+        UNREACHABLE; // For a gcc warning
       }
 
       for (usize i = 0; i < len_; i++) {
@@ -182,31 +182,31 @@ namespace Flock {
       shrink_to(len_);
     }
 
-    [[nodiscard]] usize len() const {
+    usize len() const {
       return len_;
     }
 
-    [[nodiscard]] usize size() const {
+    usize size() const {
       return len_ * sizeof(T);
     }
 
-    [[nodiscard]] usize capacity() const {
+    usize capacity() const {
       return cap_;
     }
 
-    [[nodiscard]] Allocator *allocator() const {
+    Allocator *allocator() const {
       return allocator_;
     }
 
-    [[nodiscard]] bool is_empty() const {
+    bool is_empty() const {
       return len_ == 0;
     }
 
-    [[nodiscard]] const T *ptr() const {
+    const T *ptr() const {
       return ptr_;
     }
 
-    [[nodiscard]] T *ptr() {
+    T *ptr() {
       return ptr_;
     }
 
@@ -454,7 +454,7 @@ namespace Flock {
 
     void sort() {
       // TODO: Implement sorting
-      PANIC();
+      PANIC;
     }
 
     void fill(const T &value) {

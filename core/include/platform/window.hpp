@@ -16,7 +16,7 @@ namespace Flock {
     explicit WindowEvent(WindowID id) : window_id_(id) {
     }
 
-    [[nodiscard]] WindowID get_window_id() const {
+    WindowID get_window_id() const {
       return window_id_;
     }
   };
@@ -31,8 +31,18 @@ namespace Flock {
 
   struct FLK_API WindowConfig {
     String name   = String::from_c_str("Flock");
-    u16    width  = 720;
-    u16    height = 720;
+    u16    width  = 640;
+    u16    height = 480;
+  };
+
+  enum class WindowSystem { Win32, Metal, Wayland, Xlib };
+
+  struct FLK_API NativeWindow {
+    WindowSystem system;
+    void *       display    = nullptr;
+    void *       handle     = nullptr;
+    void *       hinstance  = nullptr;
+    uint64_t     xlibWindow = 0;
   };
 
   class FLK_API Window {
@@ -42,13 +52,12 @@ namespace Flock {
     virtual void resize(u16 w, u16 h) = 0;
     virtual void rename(StringSlice new_name) = 0;
 
-    [[nodiscard]] virtual u16         width() const = 0;
-    [[nodiscard]] virtual u16         height() const = 0;
-    [[nodiscard]] virtual StringSlice title() const = 0;
-    [[nodiscard]] virtual WindowID    id() const = 0;
-    [[nodiscard]] virtual bool        should_close() const = 0;
-    [[nodiscard]] virtual void *      create_wgpu_surface(void *ctx) const = 0;
-
-    virtual Vec<OwnedRef<Event>> consume_events(Vec<OwnedRef<Event>> &) = 0;
+    virtual u16          width() const = 0;
+    virtual u16          height() const = 0;
+    virtual StringSlice  title() const = 0;
+    virtual WindowID     id() const = 0;
+    virtual bool         should_close() const = 0;
+    virtual NativeWindow native_window() const = 0;
+    virtual void         consume_events(Vec<OwnedRef<Event>> &) = 0;
   };
 }

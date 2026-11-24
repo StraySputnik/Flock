@@ -1,24 +1,22 @@
-#include "asset/asset.hpp"
+#include "asset/loader.hpp"
 
 #define TOBJ_ENABLE_MMAP
 #define TOBJ_ENABLE_MULTITHREADING
 #define TOBJ_ENABLE_SIMD
+#include <stbi.h>
 #include <tiny_obj_c.h>
 
-#include "stbi.h"
-
-#include "debug/log.hpp"
 #include "file_system/directory.hpp"
 #include "file_system/file.hpp"
 #include "json/json.hpp"
 #include "serial/json/json_serial.hpp"
 
 namespace Flock::Asset {
-  Maybe<AssetLoader> AssetLoader::create(const char *asset_directory) {
+  Maybe<Loader> Loader::create(const char *asset_directory) {
     return create(Filepath::from_c_str(asset_directory));
   }
 
-  Maybe<AssetLoader> AssetLoader::create(const Filepath &asset_directory) {
+  Maybe<Loader> Loader::create(const Filepath &asset_directory) {
     if (!FileSystem::Directory::exists(asset_directory)) {
       LOG_INF("Directory %s does not exist, creating directory", asset_directory.to_string().c_str());
       if (!FileSystem::Directory::create(asset_directory)) {
@@ -27,9 +25,9 @@ namespace Flock::Asset {
       }
     }
 
-    AssetLoader loader = {};
-    loader.asset_dir_  = asset_directory;
-    auto files         = FileSystem::Directory::list_files(asset_directory, true).get();
+    Loader loader     = {};
+    loader.asset_dir_ = asset_directory;
+    auto files        = FileSystem::Directory::list_files(asset_directory, true).get();
     for (auto &filepath: files) {
       if (filepath.extension() == "png") {
         auto path = filepath.relative_to(asset_directory).get();
@@ -55,13 +53,13 @@ namespace Flock::Asset {
     return loader;
   }
 
-  AssetLoader::AssetLoader(AssetLoader &&other) noexcept {
+  Loader::Loader(Loader &&other) noexcept {
     assets_           = std::move(other.assets_);
     asset_allocators_ = std::move(other.asset_allocators_);
     asset_dir_        = std::move(other.asset_dir_);
   }
 
-  AssetLoader &AssetLoader::operator=(AssetLoader &&other) noexcept {
+  Loader &Loader::operator=(Loader &&other) noexcept {
     if (this == &other) {
       return *this;
     }
@@ -75,11 +73,11 @@ namespace Flock::Asset {
     return *this;
   }
 
-  AssetLoader::~AssetLoader() {
+  Loader::~Loader() {
     release();
   }
 
-  void AssetLoader::release() {
+  void Loader::release() {
     for (const auto &[id, asset]: assets_) {
       if (asset.type == AssetType::Image) {
         unload<Image>({.id = id});
@@ -99,14 +97,21 @@ namespace Flock::Asset {
     asset_dir_ = {};
   }
 
-  Maybe<Mesh> AssetLoader::load_mesh_impl(const Filepath &asset_path) {
+  Maybe<Mesh> Loader::load_mesh_impl(const Filepath &asset_path) {
     if (asset_path.extension() != "obj") {
       return {};
     }
 
     tobj_scene_f           scene;
     const tobj_load_config cfg  = tobj_default_config(); // triangulate = true
-    tobj_diag              diag = {.on_message = nullptr};
+    tobj_diag              diag = {
+      .on_message = nullptr,
+      .user_data  = nullptr,
+      .warn       = nullptr,
+      .warn_len   = 0,
+      .err        = nullptr,
+      .err_len    = 0,
+    };
 
     String path_string = asset_path.to_string();
     path_string.push('\0');
@@ -162,7 +167,7 @@ namespace Flock::Asset {
     return result;
   }
 
-  Maybe<Image> AssetLoader::load_image_impl(const Filepath &asset_path) {
+  Maybe<Image> Loader::load_image_impl(const Filepath &asset_path) {
     using FileSystem::File;
     Maybe<File> file = File::open(asset_path, FileMode::ReadOnly);
     if (!file) {
@@ -181,7 +186,7 @@ namespace Flock::Asset {
     constexpr i32 N = 4;
 
     i32   x, y, channels;
-    byte *data = stbi_load_from_memory(static_cast<const stbi_uc *>(ptr), size, &x, &y, &channels, N);
+    byte *data = stbi_load_from_memory(static_cast<const stbi_uc *>(ptr), i32(size), &x, &y, &channels, N);
     if (!data) {
       return {};
     }
@@ -209,7 +214,7 @@ namespace Flock::Asset {
     return result;
   }
 
-  Maybe<Shader> AssetLoader::load_shader_impl(const Filepath &asset_path) {
+  Maybe<Shader> Loader::load_shader_impl(const Filepath &asset_path) {
     using FileSystem::File;
     Maybe<File> file = File::open(asset_path, FileMode::ReadOnly);
     if (!file) {
@@ -223,10 +228,10 @@ namespace Flock::Asset {
     }
 
     LOG_INF("Loaded shader %s", asset_path.to_string().c_str());
-    return Shader{.source = string.move()};
+    return Shader{.source = *string};
   }
 
-  Maybe<Material> AssetLoader::load_material_impl(const Filepath &asset_path) {
+  Maybe<Material> Loader::load_material_impl(const Filepath &asset_path) {
     using FileSystem::File;
     Maybe<File> file = File::open(asset_path, FileMode::ReadOnly);
     if (!file) {
@@ -250,54 +255,28 @@ namespace Flock::Asset {
 
     Material                   result{};
     Serial::JSON::Deserializer deserializer = Serial::JSON::Deserializer::create(obj);
-    if (!deserializer.serialize("shader_path", result.shader_path)) {
-      LOG_ERR("Failed to load material %s: failed to deserialize shader_path", asset_path.to_string().c_str());
+
+    String shader_path = "";
+    if (!deserializer.serialize("shader", shader_path)) {
+      LOG_ERR("Failed to load material %s: failed to deserialize 'shader'", asset_path.to_string().c_str());
       return {};
     }
 
-    if (!obj.has("uniforms") || !obj["uniforms"].as_object()) {
-      LOG_ERR("Failed to load material %s: failed to deserialize uniforms", asset_path.to_string().c_str());
+    result.shader = get<Shader>(shader_path.c_str());
+
+    if (!deserializer.serialize("color", result.color)) {
+      LOG_ERR("Failed to load material %s: failed to deserialize 'color'", asset_path.to_string().c_str());
       return {};
     }
 
-    JSON::Object uniforms = *obj["uniforms"].as_object();
-    for (const auto &[key, val]: uniforms) {
-      if (val.type() == JSON::Type::Integer) {
-        result.uniforms[key] = Graphics::Uniform::from_i32(*val.as_integer());
-      } else if (val.type() == JSON::Type::Floating) {
-        result.uniforms[key] = Graphics::Uniform::from_f32(*val.as_floating());
-      } else if (val.type() == JSON::Type::Object) {
-        JSON::Object o = *val.as_object();
-        if (o.has("x") && o.has("y") && o.has("z") && o.has("w")) {
-          f32 x = *o["x"].as_floating();
-          f32 y = *o["y"].as_floating();
-          f32 z = *o["z"].as_floating();
-          f32 w = *o["w"].as_floating();
+    if (!deserializer.serialize("roughness", result.roughness)) {
+      LOG_ERR("Failed to load material %s: failed to deserialize 'roughness'", asset_path.to_string().c_str());
+      return {};
+    }
 
-          result.uniforms[key] = Graphics::Uniform::from_vec4f(Vector4f::xyzw(x, y, z, w));
-        } else if (o.has("x") && o.has("y") && o.has("z")) {
-          f32 x = *o["x"].as_floating();
-          f32 y = *o["y"].as_floating();
-          f32 z = *o["z"].as_floating();
-
-          result.uniforms[key] = Graphics::Uniform::from_vec3f(Vector3f::xyz(x, y, z));
-        } else if (o.has("x") && o.has("y")) {
-          f32 x = *o["x"].as_floating();
-          f32 y = *o["y"].as_floating();
-
-          result.uniforms[key] = Graphics::Uniform::from_vec2f(Vector2f::xy(x, y));
-        } else {
-          // TODO: handle matrices?
-
-          LOG_ERR(
-            "Failed to load material %s: failed to deserialize uniform %s",
-            asset_path.to_string().c_str(),
-            key.c_str()
-          );
-
-          return {};
-        }
-      }
+    if (!deserializer.serialize("metallic", result.metallic)) {
+      LOG_ERR("Failed to load material %s: failed to deserialize 'metallic'", asset_path.to_string().c_str());
+      return {};
     }
 
     LOG_INF("Loaded material %s", asset_path.to_string().c_str());

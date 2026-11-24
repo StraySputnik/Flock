@@ -23,7 +23,7 @@ namespace Flock::Serial::JSON {
     return true;
   }
 
-  bool Serializer::begin_array(const String &key, usize &len) {
+  bool Serializer::begin_array(const String &key, usize &) {
     if (*is_array_vec_.last()) {
       (*arrays_.last())->push(Flock::JSON::Value::create_array());
       arrays_.push((*arrays_.last())->last()->as_array());

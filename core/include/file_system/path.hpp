@@ -18,28 +18,28 @@ namespace Flock::FileSystem {
     static Path from_string(const String &path);
     static Path from_c_str(const char *path);
 
-    [[nodiscard]] bool               is_empty() const;
-    [[nodiscard]] bool               has_root() const;
-    [[nodiscard]] bool               is_absolute() const;
-    [[nodiscard]] bool               is_relative() const;
-    [[nodiscard]] const String &     root() const;
-    [[nodiscard]] const Vec<String> &components() const;
+    bool               is_empty() const;
+    bool               has_root() const;
+    bool               is_absolute() const;
+    bool               is_relative() const;
+    const String &     root() const;
+    const Vec<String> &components() const;
 
-    [[nodiscard]] String filename() const;
-    [[nodiscard]] String extension() const;
-    [[nodiscard]] String stem() const;
+    String filename() const;
+    String extension() const;
+    String stem() const;
 
-    [[nodiscard]] Path        parent() const;
-    [[nodiscard]] Path        with_filename(StringSlice name) const;
-    [[nodiscard]] Path        with_extension(StringSlice extension) const;
-    [[nodiscard]] Path        normalized() const;
-    [[nodiscard]] Maybe<Path> relative_to(const Path &path) const;
+    Path        parent() const;
+    Path        with_filename(StringSlice name) const;
+    Path        with_extension(StringSlice extension) const;
+    Path        normalized() const;
+    Maybe<Path> relative_to(const Path &path) const;
 
     Path &normalize();
     Path &join(const Path &path);
 
-    [[nodiscard]] String to_string() const;
-    [[nodiscard]] String to_native_string() const;
+    String to_string() const;
+    String to_native_string() const;
 
     bool operator==(const Path &other) const;
     bool operator!=(const Path &other) const;

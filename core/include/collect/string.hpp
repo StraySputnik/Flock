@@ -25,29 +25,34 @@ namespace Flock {
     static StringSlice create(const char *ptr, usize len);
     static StringSlice from_c_str(const char *c_str);
 
-    [[nodiscard]] usize len() const;
-    [[nodiscard]] bool  is_empty() const;
+    usize len() const;
+    bool  is_empty() const;
 
-    [[nodiscard]] const char *get(usize idx) const;
-    [[nodiscard]] const char &operator[](usize idx) const;
-    [[nodiscard]] const char *first() const;
-    [[nodiscard]] const char *last() const;
+    bool starts_with(const StringSlice &str) const;
+    bool starts_with(const char *c_str) const;
+    bool ends_with(const StringSlice &str) const;
+    bool ends_with(const char *c_str) const;
 
-    [[nodiscard]] String to_string() const;
+    const char *get(usize idx) const;
+    const char &operator[](usize idx) const;
+    const char *first() const;
+    const char *last() const;
+
+    String to_string() const;
 
     bool operator==(const char *other) const;
     bool operator!=(const char *other) const;
     bool operator==(const StringSlice &other) const;
     bool operator!=(const StringSlice &other) const;
 
-    [[nodiscard]] const char *begin() const;
-    [[nodiscard]] const char *end() const;
+    const char *begin() const;
+    const char *end() const;
 
-    [[nodiscard]] Vec<StringSlice> split(char delim) const;
-    [[nodiscard]] Vec<StringSlice> split_by_whitespace() const;
+    Vec<StringSlice> split(char delim) const;
+    Vec<StringSlice> split_by_whitespace() const;
 
     template<typename Pred>
-    [[nodiscard]] Vec<StringSlice> split_by(Pred &&pred) const {
+    Vec<StringSlice> split_by(Pred &&pred) const {
       Vec<StringSlice> parts = {};
       const char *     ptr   = ptr_;
       usize            len   = 0;
@@ -70,11 +75,11 @@ namespace Flock {
       return parts;
     }
 
-    [[nodiscard]] Maybe<bool> to_bool() const;
-    [[nodiscard]] Maybe<i32>  to_i32() const;
-    [[nodiscard]] Maybe<f32>  to_f32() const;
-    [[nodiscard]] Maybe<i64>  to_i64() const;
-    [[nodiscard]] Maybe<f64>  to_f64() const;
+    Maybe<bool> to_bool() const;
+    Maybe<i32>  to_i32() const;
+    Maybe<f32>  to_f32() const;
+    Maybe<i64>  to_i64() const;
+    Maybe<f64>  to_f64() const;
   };
 
   class FLK_API String {
@@ -95,25 +100,30 @@ namespace Flock {
     void shrink_to(usize min_capacity);
     void shrink_to_fit();
 
-    [[nodiscard]] usize       len() const;
-    [[nodiscard]] usize       size() const;
-    [[nodiscard]] usize       capacity() const;
-    [[nodiscard]] Allocator * allocator() const;
-    [[nodiscard]] bool        is_empty() const;
-    [[nodiscard]] char *      ptr();
-    [[nodiscard]] const char *ptr() const;
-    [[nodiscard]] const char *c_str() const;
+    usize       len() const;
+    usize       size() const;
+    usize       capacity() const;
+    Allocator * allocator() const;
+    bool        is_empty() const;
+    char *      ptr();
+    const char *ptr() const;
+    const char *c_str() const;
+
+    bool starts_with(const StringSlice &str) const;
+    bool starts_with(const char *c_str) const;
+    bool ends_with(const StringSlice &str) const;
+    bool ends_with(const char *c_str) const;
 
     char *get(usize idx);
     char &operator[](usize idx);
     char *first();
     char *last();
 
-    [[nodiscard]] const char *get(usize idx) const;
-    [[nodiscard]] const char &operator[](usize idx) const;
-    [[nodiscard]] const char *first() const;
-    [[nodiscard]] const char *last() const;
-    [[nodiscard]] bool        contains(char ch) const;
+    const char *get(usize idx) const;
+    const char &operator[](usize idx) const;
+    const char *first() const;
+    const char *last() const;
+    bool        contains(char ch) const;
 
     void        push(char element);
     void        push_str(StringSlice str);
@@ -126,33 +136,40 @@ namespace Flock {
     char        swap_remove(usize idx);
     void        grow(usize new_len, char value);
     void        truncate(usize new_len);
+    void        clear();
     void        resize(usize len, char value);
     void        swap(usize a, usize b);
     void        reverse();
     void        sort();
     void        fill(char value);
 
-    [[nodiscard]] String to_lowercase() const;
-    [[nodiscard]] String to_uppercase() const;
+    String to_lowercase() const;
+    String to_uppercase() const;
 
     String &make_lowercase();
     String &make_uppercase();
 
-    String                         split_off(usize at);
-    Pair<StringSlice, StringSlice> split_at(usize at);
+    String split_off(usize at);
 
-    [[nodiscard]] StringSlice as_slice() const;
-    [[nodiscard]] StringSlice get(usize first, usize len) const;
+    Pair<StringSlice, StringSlice> split_at(usize at) const;
+    Maybe<StringSlice>             line(usize n) const;
+    StringSlice                    as_slice() const;
+    StringSlice                    get(usize first, usize len) const;
 
-    [[nodiscard]] Maybe<usize> rfindn(char c, usize n) const;
-    [[nodiscard]] Maybe<usize> findn(char c, usize n) const;
-    [[nodiscard]] Maybe<usize> find(char c) const;
-    [[nodiscard]] Maybe<usize> rfind(char c) const;
+    Maybe<usize> rfindn(char c, usize n) const;
+    Maybe<usize> findn(char c, usize n) const;
+    Maybe<usize> find(char c) const;
+    Maybe<usize> rfind(char c) const;
 
-    [[nodiscard]] Maybe<usize> rfindn(StringSlice string, usize n) const;
-    [[nodiscard]] Maybe<usize> findn(StringSlice string, usize n) const;
-    [[nodiscard]] Maybe<usize> find(StringSlice string) const;
-    [[nodiscard]] Maybe<usize> rfind(StringSlice string) const;
+    Maybe<usize> rfindn(StringSlice string, usize n) const;
+    Maybe<usize> findn(StringSlice string, usize n) const;
+    Maybe<usize> find(StringSlice string) const;
+    Maybe<usize> rfind(StringSlice string) const;
+
+    Maybe<usize> rfindn(const char *c_str, usize n) const;
+    Maybe<usize> findn(const char *c_str, usize n) const;
+    Maybe<usize> find(const char *c_str) const;
+    Maybe<usize> rfind(const char *c_str) const;
 
     void replacen(char c, char replace, usize n);
     void rreplacen(char c, char replace, usize n);
@@ -173,22 +190,22 @@ namespace Flock {
 
     char *                    begin();
     char *                    end();
-    [[nodiscard]] const char *begin() const;
-    [[nodiscard]] const char *end() const;
+    const char *begin() const;
+    const char *end() const;
 
-    [[nodiscard]] Vec<StringSlice> split(char delim) const;
-    [[nodiscard]] Vec<StringSlice> split_by_whitespace() const;
+    Vec<StringSlice> split(char delim) const;
+    Vec<StringSlice> split_by_whitespace() const;
 
     template<typename Pred>
-    [[nodiscard]] Vec<StringSlice> split_by(Pred &&pred) const {
+    Vec<StringSlice> split_by(Pred &&pred) const {
       return as_slice().split_by(std::forward<Pred>(pred));
     }
 
-    [[nodiscard]] Maybe<bool> to_bool() const;
-    [[nodiscard]] Maybe<i32>  to_i32() const;
-    [[nodiscard]] Maybe<f32>  to_f32() const;
-    [[nodiscard]] Maybe<i64>  to_i64() const;
-    [[nodiscard]] Maybe<f64>  to_f64() const;
+    Maybe<bool> to_bool() const;
+    Maybe<i32>  to_i32() const;
+    Maybe<f32>  to_f32() const;
+    Maybe<i64>  to_i64() const;
+    Maybe<f64>  to_f64() const;
   };
 
   FLK_API Hash hash(const String &string);

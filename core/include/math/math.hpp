@@ -40,4 +40,14 @@ namespace Flock::Math {
   i16 clamp_to_i16(T value) {
     return static_cast<i16>(clamp(value, -32768, 32767));
   }
+
+  template<typename T>
+  constexpr T min(const T &lhs, const T &rhs) {
+    return lhs < rhs ? lhs : rhs;
+  }
+
+  template<typename T>
+  constexpr T max(const T &lhs, const T &rhs) {
+    return lhs > rhs ? lhs : rhs;
+  }
 }

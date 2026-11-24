@@ -59,19 +59,19 @@ namespace Flock {
       }
     }
 
-    [[nodiscard]] constexpr usize len() const {
+    constexpr usize len() const {
       return LEN;
     }
 
-    [[nodiscard]] constexpr usize size() const {
+    constexpr usize size() const {
       return SIZE;
     }
 
-    [[nodiscard]] const T *ptr() const {
+    const T *ptr() const {
       return array_;
     }
 
-    [[nodiscard]] T *ptr() {
+    T *ptr() {
       return array_;
     }
 
@@ -148,7 +148,7 @@ namespace Flock {
 
     void sort() {
       // TODO: Implement sorting
-      PANIC();
+      PANIC;
     }
 
     void fill(const T &value) {

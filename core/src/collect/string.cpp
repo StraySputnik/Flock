@@ -67,6 +67,51 @@ namespace Flock {
     return len_ == 0;
   }
 
+  bool StringSlice::starts_with(const StringSlice &str) const {
+    if (str.len() > len_) {
+      return false;
+    }
+
+    if (str.len() == len_) {
+      return *this == str;
+    }
+
+    for (usize i = 0; i < str.len(); i++) {
+      if (ptr_[i] != str[i]) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  bool StringSlice::starts_with(const char *c_str) const {
+    return starts_with(from_c_str(c_str));
+  }
+
+  bool StringSlice::ends_with(const StringSlice &str) const {
+    if (str.len() > len_) {
+      return false;
+    }
+
+    if (str.len() == len_) {
+      return *this == str;
+    }
+
+    for (usize i = len_ - str.len(); i < len_; i++) {
+      if (ptr_[i] != str[i - (len_ - str.len())]) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  bool StringSlice::ends_with(const char *c_str) const {
+    return ends_with(from_c_str(c_str));
+  }
+
+
   const char *StringSlice::get(const usize idx) const {
     if (idx >= len_) {
       return nullptr;
@@ -321,6 +366,22 @@ namespace Flock {
     return chars_.ptr();
   }
 
+  bool String::starts_with(const StringSlice &str) const {
+    return as_slice().starts_with(str);
+  }
+
+  bool String::starts_with(const char *c_str) const {
+    return as_slice().starts_with(c_str);
+  }
+
+  bool String::ends_with(const StringSlice &str) const {
+    return as_slice().ends_with(str);
+  }
+
+  bool String::ends_with(const char *c_str) const {
+    return as_slice().ends_with(c_str);
+  }
+
   char *String::get(const usize idx) {
     ASSERT(idx < len(), "Out of bounds access");
     return chars_.get(idx);
@@ -440,8 +501,13 @@ namespace Flock {
     if (new_len >= len()) {
       return;
     }
+
     chars_.truncate(new_len + 1);
     chars_[new_len] = '\0';
+  }
+
+  void String::clear() {
+    truncate(0);
   }
 
   void String::resize(const usize new_len, const char value) {
@@ -509,12 +575,39 @@ namespace Flock {
     return str;
   }
 
-  Pair<StringSlice, StringSlice> String::split_at(const usize at) {
+  Pair<StringSlice, StringSlice> String::split_at(const usize at) const {
     ASSERT(at <= len(), "Out of bounds access");
     const StringSlice first  = StringSlice::create(chars_.ptr(), at);
     const StringSlice second = StringSlice::create(chars_.ptr() + at, len() - at);
 
     return {.first = first, .second = second};
+  }
+
+  Maybe<StringSlice> String::line(usize n) const {
+    usize begin = INVALID;
+    usize len   = 0;
+    for (usize i = 0; i < chars_.len(); i++) {
+      const char c = chars_[i];
+
+      if (begin == INVALID && n == 0) {
+        begin = i;
+      }
+
+      if (c == '\n' || c == '\0') {
+        if (n == 0) {
+          len = i - begin;
+          break;
+        }
+
+        n--;
+      }
+    }
+
+    if (len == 0) {
+      return {};
+    }
+
+    return StringSlice::create(chars_.ptr() + begin, len);
   }
 
   Maybe<usize> String::findn(const char c, usize n) const {
@@ -590,7 +683,23 @@ namespace Flock {
   Maybe<usize> String::rfind(const StringSlice string) const {
     return rfindn(string, 0);
   }
-\
+
+  Maybe<usize> String::rfindn(const char *c_str, usize n) const {
+    return rfindn(StringSlice::from_c_str(c_str), n);
+  }
+
+  Maybe<usize> String::findn(const char *c_str, usize n) const {
+    return findn(StringSlice::from_c_str(c_str), n);
+  }
+
+  Maybe<usize> String::find(const char *c_str) const {
+    return find(StringSlice::from_c_str(c_str));
+  }
+
+  Maybe<usize> String::rfind(const char *c_str) const {
+    return rfind(StringSlice::from_c_str(c_str));
+  }
+
   void String::replacen(const char c, const char replace, const usize n) {
     chars_.pop();
     chars_.replacen(c, replace, n);

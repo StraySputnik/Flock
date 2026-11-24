@@ -84,19 +84,30 @@ namespace Flock {
 
   using byte = unsigned char;
 
-  static constexpr u64   INVALID_64 = UINT64_MAX;
-  static constexpr u32   INVALID_32 = UINT32_MAX;
+  static constexpr u8  MAX_U8  = 255u;
+  static constexpr u16 MAX_U16 = 65535u;
+  static constexpr u32 MAX_U24 = 16777215u;
+  static constexpr u32 MAX_U32 = 4294967295u;
+  static constexpr u64 MAX_U64 = 18446744073709551615u;
+  static constexpr i8  MAX_I8  = 127;
+  static constexpr i16 MAX_I16 = 32767;
+  static constexpr i32 MAX_I24 = 8388607;
+  static constexpr i32 MAX_I32 = 2147483647;
+  static constexpr i64 MAX_I64 = 9223372036854775807;
+
+  static constexpr u64   INVALID_64 = MAX_U64;
+  static constexpr u32   INVALID_32 = MAX_U32;
   static constexpr usize INVALID    = static_cast<i32>(sizeof(void *)) == 8 ? INVALID_64 : INVALID_32;
 
   using TypeID = u64;
 
-  namespace Impl {
-    inline static TypeID current_type_id = 0;
-  }
+  static constexpr TypeID INVALID_TYPE_ID = INVALID_64;
+
+  TypeID get_next_type_id();
 
   template<typename T>
-  TypeID type_id() {
-    static TypeID id = Impl::current_type_id++;
+  TypeID get_type_id() {
+    static TypeID id = get_next_type_id();
     return id;
   }
 }
@@ -115,25 +126,29 @@ namespace Flock {
 # endif
 #endif
 
-#define PANIC() abort()
+#ifdef NDEBUG
+# define PANIC exit(EXIT_FAILURE)
+#else
+# define PANIC abort()
+#endif
 
 #if defined(PLATFORM_GCC) || defined(PLATFORM_CLANG)
-# define UNREACHABLE() __builtin_unreachable()
+# define UNREACHABLE __builtin_unreachable()
 #elif defined(PLATFORM_MSVC)
 # define UNREACHABLE() __assume(0)
 #else
 # define UNREACHABLE() PANIC()
 #endif
 
-#define ASSERT(c, msg)                                                           \
-    do {                                                                         \
-        if (!(c)) {                                                              \
-            fprintf(stderr, "Assertion Failed: (%s), Message: \"%s\"", #c, msg); \
-            PANIC();                                                             \
-        }                                                                        \
+#define ASSERT(c, msg)                                                             \
+    do {                                                                           \
+        if (!(c)) {                                                                \
+            fprintf(stderr, "Assertion Failed: (%s), Message: \"%s\"\n", #c, msg); \
+            PANIC;                                                                 \
+        }                                                                          \
     } while (0)
 
-#define UNIMPLEMENTED() ASSERT(false, "Unimplemented"); UNREACHABLE()
+#define UNIMPLEMENTED ASSERT(false, "Unimplemented"); UNREACHABLE
 
 #define LOG_INF(fmt, ...) Flock::Debug::Logger::get_or_create("Flock").log_inf(fmt, __VA_ARGS__)
 #define LOG_WRN(fmt, ...) Flock::Debug::Logger::get_or_create("Flock").log_wrn(fmt, __VA_ARGS__)

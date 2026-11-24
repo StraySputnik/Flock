@@ -6,7 +6,7 @@
 namespace Flock {
   void *sys_alloc(usize size);
   void *sys_realloc(void *allocation, usize size);
-  void  sys_free(void *allocation);
+  void  sys_release(void *allocation);
 
   class FLK_API Allocator {
   public:

@@ -47,6 +47,6 @@ namespace Flock::Time {
     static DateAndTime local(i64 unix_time);
     static DateAndTime utc(i64 unix_time);
 
-    [[nodiscard]] i64 unix_time() const;
+    i64 unix_time() const;
   };
 }

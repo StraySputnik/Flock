@@ -1,28 +1,37 @@
 #pragma once
 
 #include "common.hpp"
-#include "group.hpp"
+#include "storage.hpp"
 #include "collect/vec.hpp"
 
 namespace Flock::ECS {
-  using EntityVersion = u8;
+  using ID      = u32;
+  using Version = u8;
 
-  struct Entity {
-    EntityID id     : 24 = 0;
-    EntityID version: 8  = 0;
+  static constexpr ID INVALID_ENTITY_ID = MAX_U24;
+
+  struct FLK_API Entity {
+    ID      id     : 24 = INVALID_ENTITY_ID;
+    Version version: 8  = 0;
   };
 
   class FLK_API Registry {
-    struct GroupInterface {
-      void (*remove)(Registry &, EntityID);
-      bool (*has)(Registry &, EntityID id);
+    struct StorageInterface {
+      void (*             del)(void *)         = nullptr;
+      const Vec<usize> &(*dense)(const void *) = nullptr;
     };
 
-    Vec<usize>          sparse_          = {};
-    Vec<void *>         groups_          = {};
-    Vec<GroupInterface> interfaces_      = {};
-    Vec<EntityVersion>  entity_versions_ = {};
-    Vec<EntityID>       dead_entities_   = {};
+    struct ResourceInterface {
+      void (*del)(void *) = nullptr;
+    };
+
+    Vec<Entity> entities_      = {};
+    Vec<ID>     dead_entities_ = {};
+
+    Vec<void *>            storages_            = {};
+    Vec<StorageInterface>  storage_interfaces_  = {};
+    Vec<void *>            resources_           = {};
+    Vec<ResourceInterface> resource_interfaces_ = {};
 
   public:
     static Registry create() {
@@ -37,40 +46,128 @@ namespace Flock::ECS {
       return registry;
     }
 
+    Registry() = default;
+
+    Registry(const Registry &other)     = delete;
+    Registry(Registry &&other) noexcept = default;
+
+    Registry &operator=(const Registry &other)     = delete;
+    Registry &operator=(Registry &&other) noexcept = default;
+
+    ~Registry();
+
+    void release();
+
     template<typename T>
     void register_comp() {
-      const TypeID id = type_id<T>();
-      if (id >= sparse_.len()) {
-        sparse_.resize(id + 1, INVALID);
+      const TypeID type_id = get_type_id<T>();
+      if (type_id >= storages_.len()) {
+        storages_.resize(type_id + 1, nullptr);
+        storage_interfaces_.resize(type_id + 1, {});
+      } else {
+        ASSERT(storages_[type_id] != nullptr, "Component already registered");
       }
 
-      sparse_[id]                   = groups_.len();
-      void *ptr                     = new Group<T>{};
-      *static_cast<Group<T> *>(ptr) = Group<T>::empty();
+      storages_[type_id]               = new Storage<T>{};
+      storage_interfaces_[type_id].del = [](void *grp) {
+        delete static_cast<Storage<T> *>(grp);
+      };
+      storage_interfaces_[type_id].dense = [](const void *grp) -> const Vec<usize> & {
+        return static_cast<const Storage<T> *>(grp)->dense();
+      };
+    }
 
-      groups_.push(ptr);
-      interfaces_.push({
-        .remove = [](Registry &reg, const EntityID entity_id) {
-          static_cast<Group<T> *>(*reg.groups_.last())->remove(entity_id);
-        },
-        .has = [](Registry &reg, const EntityID entity_id) -> bool {
-          return static_cast<Group<T> *>(*reg.groups_.last())->get(entity_id) != nullptr;
-        },
-      });
+    template<typename T>
+    void unregister_comp() {
+      const TypeID type_id = get_type_id<T>();
+      if (type_id >= storages_.len()) {
+        return;
+      }
+
+      storage_interfaces_[type_id].del(storages_[type_id]);
+      storages_[type_id]           = nullptr;
+      storage_interfaces_[type_id] = {};
+    }
+
+    template<typename T>
+    void add_resource(T resource = {}) {
+      const TypeID type_id = get_type_id<T>();
+      if (type_id >= resources_.len()) {
+        resources_.resize(type_id + 1, nullptr);
+        resource_interfaces_.resize(type_id + 1, {});
+      } else {
+        ASSERT(resources_[type_id] == nullptr, "Resource already exists");
+      }
+
+      resources_[type_id]               = new T(resource);
+      resource_interfaces_[type_id].del = [](void *res) {
+        delete static_cast<T *>(res);
+      };
+    }
+
+    template<typename T>
+    T *get_resource() {
+      const TypeID type_id = get_type_id<T>();
+      if (type_id >= resources_.len()) {
+        return nullptr;
+      }
+
+      return static_cast<T *>(resources_[type_id]);
+    }
+
+    template<typename T>
+    const T *get_resource() const {
+      const TypeID type_id = get_type_id<T>();
+      if (type_id >= resources_.len()) {
+        return nullptr;
+      }
+
+      return static_cast<const T *>(resources_[type_id]);
+    }
+
+    template<typename T>
+    bool has_resource() const {
+      return get_resource<T>() != nullptr;
+    }
+
+    template<typename T>
+    void remove_resource() {
+      const TypeID type_id = get_type_id<T>();
+      if (type_id >= resources_.len()) {
+        return;
+      }
+
+      delete static_cast<T *>(resources_[type_id]);
+      resources_[type_id]           = nullptr;
+      resource_interfaces_[type_id] = {};
     }
 
     Entity spawn();
     void   despawn(Entity entity);
 
-    bool is_alive(Entity entity) const;
-    bool is_dead(Entity entity) const;
-    u8   get_version(EntityID entity) const;
+    usize entity_count() const {
+      return entities_.len();
+    }
+
+    bool          is_alive(Entity entity) const;
+    bool          is_dead(Entity entity) const;
+    u8            get_version(ID entity) const;
+    Maybe<Entity> get_entity(ID entity) const;
 
     template<typename T>
-    Group<T> &get_group() {
-      const TypeID id = type_id<T>();
-      ASSERT(id < groups_.len(), "Component is not registered");
-      return *static_cast<Group<T> *>(groups_[type_id<T>()]);
+    Storage<T> &get_group() {
+      const TypeID id = get_type_id<T>();
+      ASSERT(id < storages_.len(), "Component is not registered");
+      ASSERT(storages_[id] != nullptr, "Component is not registered");
+      return *static_cast<Storage<T> *>(storages_[get_type_id<T>()]);
+    }
+
+    template<typename T>
+    const Storage<T> &get_group() const {
+      const TypeID id = get_type_id<T>();
+      ASSERT(id < storages_.len(), "Component is not registered");
+      ASSERT(storages_[id] != nullptr, "Component is not registered");
+      return *static_cast<Storage<T> *>(storages_[get_type_id<T>()]);
     }
 
     template<typename T>
@@ -103,7 +200,7 @@ namespace Flock::ECS {
 
     template<typename T>
     bool has(Entity entity) const {
-      return get<T>(entity) != nullptr;
+      return is_alive(entity) && get_group<T>().has(entity.id);
     }
 
     template<typename T>
@@ -114,5 +211,13 @@ namespace Flock::ECS {
 
       get_group<T>().remove(entity.id);
     }
+
+    const Vec<Entity> &entities() const;
+    const Vec<usize> & entity_ids_with(TypeID type_id) const;
   };
+}
+
+namespace Flock {
+  using EntityID      = ECS::ID;
+  using EntityVersion = ECS::Version;
 }

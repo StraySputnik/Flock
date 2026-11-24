@@ -55,22 +55,22 @@ namespace Flock::JSON {
 
     ~Value();
 
-    [[nodiscard]] Type type() const;
-    [[nodiscard]] bool is_null() const;
+    Type type() const;
+    bool is_null() const;
 
-    [[nodiscard]] const i64 *   as_integer() const;
-    [[nodiscard]] const f64 *   as_floating() const;
-    [[nodiscard]] const bool *  as_boolean() const;
-    [[nodiscard]] const String *as_string() const;
-    [[nodiscard]] const Array * as_array() const;
-    [[nodiscard]] const Object *as_object() const;
+    const i64 *   as_integer() const;
+    const f64 *   as_floating() const;
+    const bool *  as_boolean() const;
+    const String *as_string() const;
+    const Array * as_array() const;
+    const Object *as_object() const;
 
-    [[nodiscard]] i64 *   as_integer();
-    [[nodiscard]] f64 *   as_floating();
-    [[nodiscard]] bool *  as_boolean();
-    [[nodiscard]] String *as_string();
-    [[nodiscard]] Array * as_array();
-    [[nodiscard]] Object *as_object();
+    i64 *   as_integer();
+    f64 *   as_floating();
+    bool *  as_boolean();
+    String *as_string();
+    Array * as_array();
+    Object *as_object();
   };
 
   Maybe<Value> FLK_API parse(const String &json);

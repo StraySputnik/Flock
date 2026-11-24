@@ -37,15 +37,15 @@ namespace Flock {
       elem_count_ = 0;
     }
 
-    [[nodiscard]] usize capacity() const {
+    usize capacity() const {
       return buckets_.capacity() + collision_buckets_.capacity();
     }
 
-    [[nodiscard]] usize len() const {
+    usize len() const {
       return elem_count_;
     }
 
-    [[nodiscard]] bool is_empty() const {
+    bool is_empty() const {
       return len() == 0;
     }
 
@@ -198,7 +198,7 @@ namespace Flock {
       HashMap *map_;
       usize    idx_;
 
-      [[nodiscard]] usize total() const { return map_->buckets_.len() + map_->collision_buckets_.len(); }
+      usize total() const { return map_->buckets_.len() + map_->collision_buckets_.len(); }
 
       Bucket &at(usize i) const {
         const usize n = map_->buckets_.len();
@@ -236,7 +236,7 @@ namespace Flock {
       const HashMap *map_;
       usize          idx_;
 
-      [[nodiscard]] usize total() const { return map_->buckets_.len() + map_->collision_buckets_.len(); }
+      usize total() const { return map_->buckets_.len() + map_->collision_buckets_.len(); }
 
       const Bucket &at(usize i) const {
         const usize n = map_->buckets_.len();

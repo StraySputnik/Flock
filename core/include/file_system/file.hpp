@@ -11,7 +11,7 @@ namespace Flock::FileSystem {
   };
 
   class FLK_API File {
-#if defined(PLATFORM_WINDOWS)
+#ifdef PLATFORM_WINDOWS
     void *handle_ = nullptr;
 #else
     i32 fd_ = -1;
@@ -32,13 +32,13 @@ namespace Flock::FileSystem {
 
     void release();
 
-    [[nodiscard]] bool is_open() const;
-    [[nodiscard]] u64  size() const;
+    bool is_open() const;
+    u64  size() const;
 
     bool read_exact(void *data, usize size, u64 offset) const;
     bool write_all(const void *data, usize size, u64 offset);
 
-    [[nodiscard]] Maybe<String> to_string() const;
+    Maybe<String> to_string() const;
   };
 }
 

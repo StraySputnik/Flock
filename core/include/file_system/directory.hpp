@@ -11,9 +11,9 @@ namespace Flock::FileSystem {
 
   class FLK_API Directory {
   public:
-    [[nodiscard]] static bool                       exists(const Filepath &filepath);
-    static bool                                     create(const Filepath &filepath);
-    [[nodiscard]] static Maybe<Vec<DirectoryEntry>> list(const Filepath &filepath, bool recursive = false);
-    [[nodiscard]] static Maybe<Vec<Filepath>>       list_files(const Filepath &filepath, bool recursive = false);
+    static bool                       exists(const Filepath &filepath);
+    static bool                       create(const Filepath &filepath);
+    static Maybe<Vec<DirectoryEntry>> list(const Filepath &filepath, bool recursive = false);
+    static Maybe<Vec<Filepath>>       list_files(const Filepath &filepath, bool recursive = false);
   };
 }

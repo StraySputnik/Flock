@@ -1,4 +1,4 @@
-// Code adapted from_c_str: https://github.com/MartinWeigel/Quaternion/blob/master/Quaternion.c
+// Code adapted from: https://github.com/MartinWeigel/Quaternion/blob/master/Quaternion.c
 //
 // Copyright 2018 Martin Weigel <mail@MartinWeigel.com>
 //
@@ -38,13 +38,13 @@ namespace Flock::Math {
       return quat;
     }
 
-    // YXZ Rotation Order
+    // ZXY Rotation Order
     static Quaternion euler(Vector3f euler_angles_degrees) {
       auto [x, y, z] = euler_angles_degrees;
       return euler(x, y, z);
     }
 
-    // YXZ Rotation Order
+    // ZXY Rotation Order
     static Quaternion euler(f32 x_degrees, f32 y_degrees, f32 z_degrees) {
       Quaternion quat{};
       const f32  ax = x_degrees * DEG_TO_RAD;
@@ -58,10 +58,11 @@ namespace Flock::Math {
       const f32 cx = cosf(ax / 2.0f);
       const f32 sx = sinf(ax / 2.0f);
 
-      quat.w = cz * cx * cy - sz * sx * sy;
-      quat.x = cz * cx * sy + sz * sx * cy;
-      quat.y = sz * cx * cy + cz * sx * sy;
-      quat.z = cz * sx * cy - sz * cx * sy;
+      quat.w = cy * cx * cz - sz * sx * sy;
+      quat.x = cy * sx * cz - sz * cx * sy;
+      quat.y = sy * cx * cz + cz * sx * sy;
+      quat.z = cy * cx * sz + sz * sx * cy;
+
       return quat;
     }
 
@@ -132,14 +133,14 @@ namespace Flock::Math {
     }
 
     Vector3f euler_angles() const {
-      // YZX Rotation Order
+      // ZYX Rotation Order
 
       Vector3f  result{};
       const f32 test = x * y + z * w;
       if (test > 0.499) {
         // singularity at north pole
-        result.y = 2.0f * atan2f(x, w);
-        result.z = PI / 2.0f;
+        result.z = 2.0f * atan2f(x, w);
+        result.y = PI / 2.0f;
         result.x = 0.0f;
 
         return result * RAD_TO_DEG;
@@ -147,22 +148,54 @@ namespace Flock::Math {
 
       if (test < -0.499) {
         // singularity at south pole
-        result.y = -2.0f * atan2f(x, w);
-        result.z = -PI / 2.0f;
+        result.z = -2.0f * atan2f(x, w);
+        result.y = -PI / 2.0f;
         result.x = 0.0f;
 
         return result * RAD_TO_DEG;
       }
 
-      const f32 sqx = x * x;
-      const f32 sqy = y * y;
-      const f32 sqz = z * z;
+      const f32 xx = x * x;
+      const f32 yy = y * y;
+      const f32 zz = z * z;
 
-      result.y = atan2f(2 * y * w - 2 * x * z, 1 - 2 * sqy - 2 * sqz);
-      result.z = asinf(2 * test);
-      result.x = atan2f(2 * x * w - 2 * y * z, 1 - 2 * sqx - 2 * sqz);
+      result.z = atan2f(2 * y * w - 2 * x * z, 1 - 2 * yy - 2 * zz);
+      result.y = asinf(2 * test);
+      result.x = atan2f(2 * x * w - 2 * y * z, 1 - 2 * xx - 2 * zz);
 
       return result * RAD_TO_DEG;
+    }
+
+    Matrix4f to_matrix() const {
+      Matrix4f mat = Matrix4f::identity();
+
+      const f32 ww = w * w;
+      const f32 xx = x * x;
+      const f32 yy = y * y;
+      const f32 zz = z * z;
+
+      // inv (inverse square length) is only required if quaternion is not already normalised
+      const f32 inv = 1 / (xx + yy + zz + ww);
+
+      mat.get(0, 0) = (xx - yy - zz + ww) * inv; // since sqw + sqx + sqy + sqz =1/invs*invs
+      mat.get(1, 1) = (-xx + yy - zz + ww) * inv;
+      mat.get(2, 2) = (-xx - yy + zz + ww) * inv;
+
+      f32 tmp1      = x * y;
+      f32 tmp2      = z * w;
+      mat.get(0, 1) = 2.0f * (tmp1 + tmp2) * inv;
+      mat.get(1, 0) = 2.0f * (tmp1 - tmp2) * inv;
+
+      tmp1          = x * z;
+      tmp2          = y * w;
+      mat.get(0, 2) = 2.0f * (tmp1 - tmp2) * inv;
+      mat.get(2, 0) = 2.0f * (tmp1 + tmp2) * inv;
+      tmp1          = y * z;
+      tmp2          = x * w;
+      mat.get(1, 2) = 2.0f * (tmp1 + tmp2) * inv;
+      mat.get(2, 1) = 2.0f * (tmp1 - tmp2) * inv;
+
+      return mat;
     }
 
     Quaternion operator+(const Quaternion &other) const {

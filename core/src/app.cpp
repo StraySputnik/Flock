@@ -1,21 +1,28 @@
 #include "app.hpp"
 
 #include "debug/log.hpp"
-
-static constexpr auto ASSET_DIRECTORY = "../../assets/";
+#include "ecs/ecs_common.hpp"
+#include "ecs/ecs_graphics.hpp"
 
 namespace Flock {
-  App App::create(const AppConfig &cfg) {
-    if (!Debug::Logger::get("Flock")) {
-      Debug::Logger::create("Flock", {});
-    }
+  static constexpr auto ASSET_DIRECTORY = "../../assets/";
 
+  App App::create(const AppConfig &cfg) {
     App app{};
     app.config_       = cfg;
-    app.window_       = SDL::Window::create(cfg.window_config).move();
-    app.renderer_     = Sokol::Renderer::create(app.window_).move();
-    app.asset_loader_ = AssetLoader::create(ASSET_DIRECTORY).move();
+    app.window_       = SDLWindow::create(cfg.window_config).move();
+    app.asset_loader_ = Asset::Loader::create(ASSET_DIRECTORY).move();
     return app;
+  }
+
+  App &App::add_system(ECS::Stage stage, ECS::WorldSysFunc system) {
+    current_world_.add_system(stage, system);
+    return *this;
+  }
+
+  App &App::add_system(ECS::Stage stage, ECS::MutWorldSysFunc system) {
+    current_world_.add_system(stage, system);
+    return *this;
   }
 
   void App::run() {
@@ -35,32 +42,32 @@ namespace Flock {
 
   void App::start() {
     LOG_INF("%s", "Starting Application...");
+
+    current_world_.register_comps<
+      ECS::Transform,
+      ECS::PointLight,
+      ECS::DirectLight,
+      ECS::Camera,
+      ECS::MeshRenderer
+    >();
+
+    current_world_.add_resource<ECS::RenderScene>();
+    current_world_.add_resource<ECS::Camera>();
+    current_world_.execute(ECS::Stage::Start);
   }
 
   void App::end() {
     LOG_INF("%s", "Terminating Application...");
+    current_world_.execute(ECS::Stage::End);
   }
 
   void App::update() {
-    Vec<OwnedRef<Event>> events = SDL::Window::poll_events();
+    Vec<OwnedRef<Event>> events = SDL::poll_events();
     window_.consume_events(events);
+    current_world_.execute(ECS::Stage::Update);
   }
 
   void App::render() {
-    const Mesh *    mesh   = asset_loader_.resolve(AssetHandle<Mesh>::from_path("dragon.obj"));
-    const Material *mat    = asset_loader_.resolve(AssetHandle<Material>::from_path("mat.mat"));
-    const Shader *  shader = asset_loader_.resolve(AssetHandle<Shader>::from_path(mat->shader_path));
-
-    static RenderHandle<Mesh>     mesh_handle = renderer_.upload_mesh(*mesh).move();
-    static RenderHandle<Material> mat_handle  = renderer_.upload_material(*mat, shader->source, {}).move();
-
-    RenderScene scene{};
-    scene.objects.push(RenderObject{
-      .transform = Matrix4f::rotation(-25.0f, -25.0f, 0.0f) * Matrix4f::translation(0.0f, -0.5f, 2.0f),
-      .mesh      = mesh_handle,
-      .material  = mat_handle
-    });
-
-    renderer_.render(scene);
+    current_world_.execute(ECS::Stage::Render);
   }
 }

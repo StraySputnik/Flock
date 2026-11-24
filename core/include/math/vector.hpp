@@ -4,6 +4,7 @@
 
 #include "common.hpp"
 #include "matrix.hpp"
+#include "collect/string.hpp"
 
 namespace Flock::Math {
   struct Quaternion;
@@ -48,7 +49,7 @@ namespace Flock::Math {
       return (rhs - lhs).sqr_magnitude();
     }
 
-    [[nodiscard]] f32 magnitude() const {
+    f32 magnitude() const {
       return sqrt(sqr_magnitude());
     }
 
@@ -210,7 +211,7 @@ namespace Flock::Math {
       return (rhs - lhs).sqr_magnitude();
     }
 
-    [[nodiscard]] f32 magnitude() const {
+    f32 magnitude() const {
       return sqrt(sqr_magnitude());
     }
 
@@ -386,7 +387,7 @@ namespace Flock::Math {
       return (rhs - lhs).sqr_magnitude();
     }
 
-    [[nodiscard]] f32 magnitude() const {
+    f32 magnitude() const {
       return sqrt(sqr_magnitude());
     }
 
@@ -555,4 +556,37 @@ namespace Flock {
   using Vector2u = Math::Vector2<u32>;
   using Vector3u = Math::Vector3<u32>;
   using Vector4u = Math::Vector4<u32>;
+
+  inline String to_string(Vector2f vec) {
+    String string = "(";
+    string.push_str(to_string(vec.x));
+    string.push_str(", ");
+    string.push_str(to_string(vec.y));
+    string.push_str(")");
+    return string;
+  }
+
+  inline String to_string(Vector3f vec) {
+    String string = "(";
+    string.push_str(to_string(vec.x));
+    string.push_str(", ");
+    string.push_str(to_string(vec.y));
+    string.push_str(", ");
+    string.push_str(to_string(vec.z));
+    string.push_str(")");
+    return string;
+  }
+
+  inline String to_string(Vector4f vec) {
+    String string = "(";
+    string.push_str(to_string(vec.x));
+    string.push_str(", ");
+    string.push_str(to_string(vec.y));
+    string.push_str(", ");
+    string.push_str(to_string(vec.z));
+    string.push_str(", ");
+    string.push_str(to_string(vec.w));
+    string.push_str(")");
+    return string;
+  }
 }

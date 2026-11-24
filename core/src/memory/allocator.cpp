@@ -12,7 +12,7 @@ namespace Flock {
     return ::realloc(allocation, size);
   }
 
-  void sys_free(void *allocation) {
+  void sys_release(void *allocation) {
     ::free(allocation);
   }
 
@@ -41,7 +41,7 @@ namespace Flock {
     }
 
     AllocatorNode *next = base->next;
-    sys_free(base);
+    sys_release(base);
     base = next;
   }
 
@@ -93,7 +93,7 @@ namespace Flock {
 
   void release(Allocator *allocator, void *ptr, usize size) {
     if (!allocator) {
-      return sys_free(ptr);
+      return sys_release(ptr);
     }
 
     return allocator->release(ptr, size);
@@ -175,14 +175,14 @@ namespace Flock {
     return dest;
   }
 
-  void BumpAllocator::release(void *ptr, usize size) {
+  void BumpAllocator::release(void *, usize) {
     ASSERT(ptr_, "Operation on an uninitialized object");
     // No-op
   }
 
   void BumpAllocator::clear() {
     if (ptr_) {
-      sys_free(ptr_);
+      sys_release(ptr_);
     }
 
     if (get_global() == this) {

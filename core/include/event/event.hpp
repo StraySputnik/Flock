@@ -11,8 +11,7 @@ namespace Flock {
     virtual TypeID get_type_id() = 0;
   };
 
-#define EVENT(class) \
-    Flock::TypeID get_type_id() override { return Flock::type_id<class>(); }
+#define EVENT(t) Flock::TypeID get_type_id() override { return Flock::get_type_id<t>(); }
 
   using EventCallback = void(*)(Event *event);
   using CallbackID    = usize;
