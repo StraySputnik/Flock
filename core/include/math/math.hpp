@@ -23,22 +23,22 @@ namespace Flock::Math {
 
   template<typename T>
   u8 clamp_to_u8(T value) {
-    return static_cast<u8>(clamp(value, 0, 255));
+    return static_cast<u8>(clamp<T>(value, 0, 255));
   }
 
   template<typename T>
   i8 clamp_to_i8(T value) {
-    return static_cast<i8>(clamp(value, -128, 127));
+    return static_cast<i8>(clamp<T>(value, -128, 127));
   }
 
   template<typename T>
   u16 clamp_to_u16(T value) {
-    return static_cast<u16>(clamp(value, 0, 65535));
+    return static_cast<u16>(clamp<T>(value, 0, 65535));
   }
 
   template<typename T>
   i16 clamp_to_i16(T value) {
-    return static_cast<i16>(clamp(value, -32768, 32767));
+    return static_cast<i16>(clamp<T>(value, -32768, 32767));
   }
 
   template<typename T>

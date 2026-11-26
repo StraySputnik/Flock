@@ -30,7 +30,7 @@ namespace Flock {
       ref.allocator_ = Allocator::get_global();
       void *mem      = alloc(ref.allocator_, sizeof(T), alignof(T));
       ASSERT(mem, "Allocation failed");
-      ref.ptr_ = new(mem) T(value);
+      ref.ptr_ = new(mem) T(std::move(value));
 
       return ref;
     }
@@ -146,7 +146,7 @@ namespace Flock {
       ref.allocator_ = Allocator::get_global();
       void *mem      = alloc(ref.allocator_, sizeof(T), alignof(T));
       ASSERT(mem, "Allocation failed");
-      ref.ptr_ = new(mem) T(value);
+      ref.ptr_ = new(mem) T(std::move(value));
 
       printf("ALLOC\n");
       return ref;

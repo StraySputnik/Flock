@@ -113,7 +113,7 @@ namespace Flock::Graphics::WebGPU {
       return nullptr;
     }
 
-    bool is_surface_color_format_supported(WGPUSurface surface, WGPUAdapter adapter, ColorFormat format) {
+    bool is_surface_color_format_supported(WGPUSurface surface, WGPUAdapter adapter, TextureFormat format) {
       WGPUSurfaceCapabilities caps{};
       wgpuSurfaceGetCapabilities(surface, adapter, &caps);
 
@@ -127,6 +127,60 @@ namespace Flock::Graphics::WebGPU {
 
       wgpuSurfaceCapabilitiesFreeMembers(caps);
       return supported;
+    }
+
+    constexpr u8 format_size(TextureFormat format) {
+      switch (format) {
+        case TextureFormat::R8U:
+        case TextureFormat::R8S:
+        case TextureFormat::R8UN:
+        case TextureFormat::R8SN:
+          return 1;
+        case TextureFormat::R16U:
+        case TextureFormat::R16S:
+        case TextureFormat::R16UN:
+        case TextureFormat::R16SN:
+        case TextureFormat::R16F:
+        case TextureFormat::RG8U:
+        case TextureFormat::RG8S:
+        case TextureFormat::RG8UN:
+        case TextureFormat::RG8SN:
+        case TextureFormat::Depth16UN:
+          return 2;
+        case TextureFormat::R32U:
+        case TextureFormat::R32S:
+        case TextureFormat::R32F:
+        case TextureFormat::RG16U:
+        case TextureFormat::RG16S:
+        case TextureFormat::RG16UN:
+        case TextureFormat::RG16SN:
+        case TextureFormat::RG16F:
+        case TextureFormat::RGBA8U:
+        case TextureFormat::RGBA8S:
+        case TextureFormat::RGBA8UN:
+        case TextureFormat::RGBA8SN:
+        case TextureFormat::RGBA8UNSrgb:
+        case TextureFormat::BGRA8U:
+        case TextureFormat::BGRA8UNSrgb:
+        case TextureFormat::Depth24:
+        case TextureFormat::Depth32F:
+          return 4;
+        case TextureFormat::RG32U:
+        case TextureFormat::RG32S:
+        case TextureFormat::RG32F:
+        case TextureFormat::RGBA16U:
+        case TextureFormat::RGBA16S:
+        case TextureFormat::RGBA16UN:
+        case TextureFormat::RGBA16SN:
+        case TextureFormat::RGBA16F:
+          return 8;
+        case TextureFormat::RGBA32U:
+        case TextureFormat::RGBA32S:
+        case TextureFormat::RGBA32F:
+          return 16;
+        default:
+          return 0;
+      }
     }
 
     void configure_surface(WGPUSurface surface, WGPUAdapter adapter, WGPUDevice device, SurfaceConfig config) {
@@ -228,7 +282,17 @@ namespace Flock::Graphics::WebGPU {
     WGPUDeviceDescriptor device_desc                 = {};
     device_desc.uncapturedErrorCallbackInfo.callback =
         [](WGPUDevice const *, WGPUErrorType type, WGPUStringView msg, void *, void *) {
-          Debug::eprintln("WebGPU Error 0x%08X: %.*s", (int) type, msg.length, msg.data);
+          Debug::eprintln("[WebGPU Error]\n%.*s", msg.length, msg.data);
+          PANIC;
+        };
+
+    device_desc.deviceLostCallbackInfo.mode     = WGPUCallbackMode_AllowSpontaneous;
+    device_desc.deviceLostCallbackInfo.callback =
+        [](WGPUDevice const *device, WGPUDeviceLostReason reason, WGPUStringView msg, void *, void *) {
+          if (reason == WGPUDeviceLostReason_FailedCreation) {
+            Debug::eprintln("Failed to create WebGPU device:\n%.*s", msg.length, msg.data);
+            PANIC;
+          }
         };
 
     WGPUDevice device = request_device_sync(instance, adapter, &device_desc);
@@ -267,6 +331,10 @@ namespace Flock::Graphics::WebGPU {
     wgpuInstanceRelease(webgpu_instance);
   }
 
+  VertexLayout VertexLayout::begin() {
+    return {};
+  }
+
   VertexLayout &VertexLayout::push(usize shader_location, VertexFormat format) {
     VertexAttribute attr{
       .offset          = stride(),
@@ -294,6 +362,128 @@ namespace Flock::Graphics::WebGPU {
     return max_offset + last_attr_size;
   }
 
+  BindGroupLayout BindGroupLayout::begin() {
+    return {};
+  }
+
+  BindGroupLayout &BindGroupLayout::uniform(usize slot, usize size) {
+    uniforms.push({.binding = slot, .size = size, .vertex = true, .fragment = true});
+    return *this;
+  }
+
+  BindGroupLayout &BindGroupLayout::vs_uniform(usize slot, usize size) {
+    uniforms.push({.binding = slot, .size = size, .vertex = true, .fragment = false});
+    return *this;
+  }
+
+  BindGroupLayout &BindGroupLayout::fs_uniform(usize slot, usize size) {
+    uniforms.push({.binding = slot, .size = size, .vertex = false, .fragment = true});
+    return *this;
+  }
+
+  BindGroupLayout &BindGroupLayout::texture_2d(usize slot, TextureSampleType sample_type) {
+    textures_2d.push({.binding = slot, .sample_type = sample_type, .vertex = true, .fragment = true});
+    return *this;
+  }
+
+  BindGroupLayout &BindGroupLayout::vs_texture_2d(usize slot, TextureSampleType sample_type) {
+    textures_2d.push({.binding = slot, .sample_type = sample_type, .vertex = true, .fragment = false});
+    return *this;
+  }
+
+  BindGroupLayout &BindGroupLayout::fs_texture_2d(usize slot, TextureSampleType sample_type) {
+    textures_2d.push({.binding = slot, .sample_type = sample_type, .vertex = false, .fragment = true});
+    return *this;
+  }
+
+  BindGroupLayout &BindGroupLayout::sampler(usize slot) {
+    samplers.push({.binding = slot, .vertex = true, .fragment = true});
+    return *this;
+  }
+
+  BindGroupLayout &BindGroupLayout::vs_sampler(usize slot) {
+    samplers.push({.binding = slot, .vertex = true, .fragment = false});
+    return *this;
+  }
+
+  BindGroupLayout &BindGroupLayout::fs_sampler(usize slot) {
+    samplers.push({.binding = slot, .vertex = false, .fragment = true});
+    return *this;
+  }
+
+  bool BindGroupLayout::has_uniform(usize slot) const {
+    for (auto u: uniforms) {
+      if (u.binding == slot) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  bool BindGroupLayout::has_texture_2d(usize slot) const {
+    for (auto t: textures_2d) {
+      if (t.binding == slot) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  bool BindGroupLayout::has_sampler(usize slot) const {
+    for (auto s: samplers) {
+      if (s.binding == slot) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  void *BindGroupLayout::into_webgpu() const {
+    if (!is_webgpu_initialized()) {
+      return nullptr;
+    }
+
+    Vec<WGPUBindGroupLayoutEntry> bind_group_entries{};
+    for (auto [binding, size, vertex, fragment]: uniforms) {
+      WGPUBindGroupLayoutEntry entry{};
+      entry.binding               = binding;
+      entry.visibility            = WGPUShaderStage_Vertex * vertex | WGPUShaderStage_Fragment * fragment;
+      entry.buffer.minBindingSize = size;
+      entry.buffer.type           = WGPUBufferBindingType_Uniform;
+      bind_group_entries.push(entry);
+    }
+
+    for (auto [binding, sample_type, vertex, fragment]: textures_2d) {
+      WGPUBindGroupLayoutEntry entry{};
+      entry.binding               = binding;
+      entry.visibility            = WGPUShaderStage_Vertex * vertex | WGPUShaderStage_Fragment * fragment;
+      entry.texture.sampleType    = (WGPUTextureSampleType) sample_type;
+      entry.texture.viewDimension = WGPUTextureViewDimension_2D;
+      bind_group_entries.push(entry);
+    }
+
+    for (auto [binding, vertex, fragment]: samplers) {
+      WGPUBindGroupLayoutEntry entry{};
+      entry.binding      = binding;
+      entry.visibility   = WGPUShaderStage_Vertex * vertex | WGPUShaderStage_Fragment * fragment;
+      entry.sampler.type = WGPUSamplerBindingType_Filtering;
+      bind_group_entries.push(entry);
+    }
+
+    WGPUBindGroupLayoutDescriptor bind_group_layout_desc{};
+    bind_group_layout_desc.entryCount = bind_group_entries.len();
+    bind_group_layout_desc.entries    = bind_group_entries.ptr();
+    WGPUBindGroupLayout layout        = wgpuDeviceCreateBindGroupLayout(webgpu_device, &bind_group_layout_desc);
+    if (!layout) {
+      return nullptr;
+    }
+
+    return layout;
+  }
+
   Maybe<Surface> Surface::create(const Window &window, SurfaceConfig config) {
     if (surface_count_ == 0) {
       if (!start_webgpu(window)) {
@@ -313,13 +503,16 @@ namespace Flock::Graphics::WebGPU {
     surface_count_++;
     Surface surface         = {};
     surface.webgpu_surface_ = wgpu_surface;
+    surface.config_         = config;
     surface.configure(config);
     return surface;
   }
 
   Surface::Surface(Surface &&other) noexcept {
     webgpu_surface_       = other.webgpu_surface_;
+    config_               = other.config_;
     other.webgpu_surface_ = nullptr;
+    other.config_         = {};
   }
 
   Surface &Surface::operator=(Surface &&other) noexcept {
@@ -330,7 +523,9 @@ namespace Flock::Graphics::WebGPU {
     release();
 
     webgpu_surface_       = other.webgpu_surface_;
+    config_               = other.config_;
     other.webgpu_surface_ = nullptr;
+    other.config_         = {};
 
     return *this;
   }
@@ -352,6 +547,7 @@ namespace Flock::Graphics::WebGPU {
     }
 
     webgpu_surface_ = nullptr;
+    config_         = {};
   }
 
   bool Surface::is_valid() const {
@@ -362,12 +558,14 @@ namespace Flock::Graphics::WebGPU {
     return webgpu_surface_;
   }
 
-  void Surface::configure(SurfaceConfig config) const {
-    if (!is_valid()) {
-      return;
-    }
+  TextureFormat Surface::get_color_format() const {
+    return config_.color_format;
+  }
 
+  void Surface::configure(SurfaceConfig config) {
+    ASSERT(is_valid(), "Invalid object");
     configure_surface((WGPUSurface) webgpu_surface_, webgpu_adapter, webgpu_device, config);
+    config_ = config;
   }
 
   void Surface::present() const {
@@ -375,9 +573,8 @@ namespace Flock::Graphics::WebGPU {
   }
 
   Maybe<RenderPipeline> RenderPipeline::compile(RenderPipelineConfig config) {
-    if (!is_webgpu_initialized()) {
-      return {};
-    }
+    ASSERT(is_webgpu_initialized(), "WebGPU not initialized");
+    ASSERT(config.multisample_count == 1 || config.multisample_count == 4, "Unsupported multisample count");
 
     WGPUShaderSourceWGSL shader_code{};
     shader_code.chain.sType = WGPUSType_ShaderSourceWGSL;
@@ -403,10 +600,22 @@ namespace Flock::Graphics::WebGPU {
     color_target_state.format    = (WGPUTextureFormat) config.color_format;
     color_target_state.blend     = &blend_state;
     color_target_state.writeMask =
-        (config.write_mask.r * WGPUColorWriteMask_Red) |
-        (config.write_mask.g * WGPUColorWriteMask_Green) |
-        (config.write_mask.b * WGPUColorWriteMask_Blue) |
-        (config.write_mask.a * WGPUColorWriteMask_Alpha);
+        config.write_mask.r * WGPUColorWriteMask_Red |
+        config.write_mask.g * WGPUColorWriteMask_Green |
+        config.write_mask.b * WGPUColorWriteMask_Blue |
+        config.write_mask.a * WGPUColorWriteMask_Alpha;
+
+    WGPUDepthStencilState depth_stencil_state{};
+    depth_stencil_state.format              = (WGPUTextureFormat) config.depth_format;
+    depth_stencil_state.depthWriteEnabled   = config.depth_write ? WGPUOptionalBool_True : WGPUOptionalBool_False;
+    depth_stencil_state.depthCompare        = (WGPUCompareFunction) config.depth_compare;
+    depth_stencil_state.stencilReadMask     = 0;
+    depth_stencil_state.stencilWriteMask    = 0;
+    depth_stencil_state.depthBias           = 0;
+    depth_stencil_state.depthBiasSlopeScale = 0;
+    depth_stencil_state.depthBiasClamp      = 0;
+    depth_stencil_state.stencilBack         = {};
+    depth_stencil_state.stencilFront        = {};
 
     WGPUVertexBufferLayout   vertex_layout{};
     Vec<WGPUVertexAttribute> attributes{};
@@ -447,37 +656,38 @@ namespace Flock::Graphics::WebGPU {
     fragment_state.targetCount       = 1;
     fragment_state.targets           = &color_target_state;
 
-    // TODO: config.multisample_count
     WGPUMultisampleState multisample_state{};
-    multisample_state.count                  = 1;
-    multisample_state.mask                   = ~0u;
+    multisample_state.count                  = config.multisample_count;
+    multisample_state.mask                   = 0xFFFFFFFF;
     multisample_state.alphaToCoverageEnabled = false;
 
-    Vec<WGPUBindGroupLayoutEntry> bind_group_entries{};
-    // TODO: fill group group entries
-
-    WGPUBindGroupLayoutDescriptor bind_group_layout_desc{};
-    bind_group_layout_desc.entryCount     = bind_group_entries.len();
-    bind_group_layout_desc.entries        = bind_group_entries.ptr();
-    WGPUBindGroupLayout bind_group_layout = wgpuDeviceCreateBindGroupLayout(webgpu_device, &bind_group_layout_desc);
+    WGPUBindGroupLayout bind_group_layouts[4]{};
+    bind_group_layouts[0] = (WGPUBindGroupLayout) config.bind_group0.into_webgpu();
+    bind_group_layouts[1] = (WGPUBindGroupLayout) config.bind_group1.into_webgpu();
+    bind_group_layouts[2] = (WGPUBindGroupLayout) config.bind_group2.into_webgpu();
+    bind_group_layouts[3] = (WGPUBindGroupLayout) config.bind_group3.into_webgpu();
 
     WGPUPipelineLayoutDescriptor layout_desc{};
-    layout_desc.bindGroupLayoutCount = 1;
-    layout_desc.bindGroupLayouts     = &bind_group_layout;
+    layout_desc.bindGroupLayoutCount = 4;
+    layout_desc.bindGroupLayouts     = bind_group_layouts;
     WGPUPipelineLayout layout        = wgpuDeviceCreatePipelineLayout(webgpu_device, &layout_desc);
 
     WGPURenderPipelineDescriptor render_pipeline_desc{};
-    render_pipeline_desc.vertex       = vertex_state;
-    render_pipeline_desc.primitive    = primitive_state;
-    render_pipeline_desc.fragment     = &fragment_state;
-    render_pipeline_desc.depthStencil = nullptr;
-    render_pipeline_desc.multisample  = multisample_state;
-    render_pipeline_desc.layout       = layout;
+    render_pipeline_desc.vertex      = vertex_state;
+    render_pipeline_desc.primitive   = primitive_state;
+    render_pipeline_desc.fragment    = &fragment_state;
+    render_pipeline_desc.multisample = multisample_state;
+    render_pipeline_desc.layout      = layout;
+    if (config.depth_enabled) {
+      render_pipeline_desc.depthStencil = &depth_stencil_state;
+    }
 
     WGPURenderPipeline pipeline = wgpuDeviceCreateRenderPipeline(webgpu_device, &render_pipeline_desc);
 
     wgpuShaderModuleRelease(shader_module);
-    wgpuBindGroupLayoutRelease(bind_group_layout);
+    for (auto l: bind_group_layouts) {
+      wgpuBindGroupLayoutRelease(l);
+    }
 
     if (!pipeline) {
       return {};
@@ -528,9 +738,7 @@ namespace Flock::Graphics::WebGPU {
   }
 
   Maybe<Buffer> Buffer::create(BufferConfig config) {
-    if (!is_webgpu_initialized()) {
-      return {};
-    }
+    ASSERT(is_webgpu_initialized(), "WebGPU not initialized");
 
     WGPUBufferDescriptor desc{};
     desc.size             = config.size;
@@ -595,6 +803,14 @@ namespace Flock::Graphics::WebGPU {
     return webgpu_buffer_;
   }
 
+  usize Buffer::size() const {
+    if (!is_valid()) {
+      return 0;
+    }
+
+    return wgpuBufferGetSize((WGPUBuffer) webgpu_buffer_);
+  }
+
   bool Buffer::is_writable() const {
     return config_.copy_dst;
   }
@@ -616,18 +832,11 @@ namespace Flock::Graphics::WebGPU {
   }
 
   void Buffer::write(const void *data, usize size, usize offset) const {
-    if (!is_valid()) {
-      return;
-    }
-
+    ASSERT(is_valid(), "Invalid object");
     wgpuQueueWriteBuffer(webgpu_queue, (WGPUBuffer) webgpu_buffer_, offset, data, size);
   }
 
-  Maybe<RenderView> RenderView::from_surface(const Surface &surface) {
-    if (!is_webgpu_initialized()) {
-      return {};
-    }
-
+  Maybe<Texture2D> Texture2D::get_target_texture(const Surface &surface) {
     WGPUSurfaceTexture result{};
     wgpuSurfaceGetCurrentTexture((WGPUSurface) surface.get_webgpu_ptr(), &result);
     if (result.status != WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal) {
@@ -651,62 +860,400 @@ namespace Flock::Graphics::WebGPU {
       return {};
     }
 
-    RenderView view{};
-    view.webgpu_texture_ = target;
-    view.webgpu_view_    = target_view;
-    return view;
+    Texture2DConfig config{
+      .width             = wgpuTextureGetWidth(target),
+      .height            = wgpuTextureGetHeight(target),
+      .format            = surface.get_color_format(),
+      .multisample_count = 1,
+      .mip_level_count   = 1,
+      .binding           = false,
+      .copy_dst          = false,
+      .copy_src          = false,
+      .render            = true,
+    };
+
+    Texture2D tex{};
+    tex.webgpu_texture_      = target;
+    tex.webgpu_texture_view_ = target_view;
+    tex.config_              = config;
+    return tex;
   }
 
-  RenderView::RenderView(RenderView &&other) noexcept {
-    webgpu_texture_       = other.webgpu_texture_;
-    webgpu_view_          = other.webgpu_view_;
-    other.webgpu_texture_ = nullptr;
-    other.webgpu_view_    = nullptr;
+  Maybe<Texture2D> Texture2D::create(Texture2DConfig config) {
+    ASSERT(is_webgpu_initialized(), "WebGPU not initialized");
+
+    WGPUTextureDescriptor desc{};
+    desc.dimension     = WGPUTextureDimension_2D;
+    desc.size          = {.width = config.width, .height = config.height, .depthOrArrayLayers = 1};
+    desc.sampleCount   = config.multisample_count;
+    desc.mipLevelCount = config.mip_level_count;
+    desc.format        = (WGPUTextureFormat) config.format;
+    desc.usage         =
+        config.binding * WGPUTextureUsage_TextureBinding |
+        config.copy_dst * WGPUTextureUsage_CopyDst |
+        config.copy_src * WGPUTextureUsage_CopySrc |
+        config.render * WGPUTextureUsage_RenderAttachment;
+    WGPUTexture texture = wgpuDeviceCreateTexture(webgpu_device, &desc);
+    if (!texture) {
+      return {};
+    }
+
+    WGPUTextureViewDescriptor view_desc{};
+    view_desc.aspect          = WGPUTextureAspect_All;
+    view_desc.baseArrayLayer  = 0;
+    view_desc.arrayLayerCount = 1;
+    view_desc.baseMipLevel    = 0;
+    view_desc.mipLevelCount   = config.mip_level_count;
+    view_desc.dimension       = WGPUTextureViewDimension_2D;
+    view_desc.format          = desc.format;
+    view_desc.usage           = wgpuTextureGetUsage(texture);
+    WGPUTextureView view      = wgpuTextureCreateView(texture, &view_desc);
+    if (!view) {
+      wgpuTextureRelease(texture);
+      return {};
+    }
+
+    Texture2D tex{};
+    tex.webgpu_texture_      = texture;
+    tex.webgpu_texture_view_ = view;
+    tex.config_              = config;
+    return tex;
   }
 
-  RenderView &RenderView::operator=(RenderView &&other) noexcept {
+  Texture2D::Texture2D(Texture2D &&other) noexcept {
+    webgpu_texture_            = other.webgpu_texture_;
+    webgpu_texture_view_       = other.webgpu_texture_view_;
+    config_                    = other.config_;
+    other.webgpu_texture_      = nullptr;
+    other.webgpu_texture_view_ = nullptr;
+    other.config_              = {};
+  }
+
+  Texture2D &Texture2D::operator=(Texture2D &&other) noexcept {
     if (this == &other) {
       return *this;
     }
 
     release();
 
-    webgpu_texture_       = other.webgpu_texture_;
-    webgpu_view_          = other.webgpu_view_;
-    other.webgpu_texture_ = nullptr;
-    other.webgpu_view_    = nullptr;
+    webgpu_texture_            = other.webgpu_texture_;
+    webgpu_texture_view_       = other.webgpu_texture_view_;
+    config_                    = other.config_;
+    other.webgpu_texture_      = nullptr;
+    other.webgpu_texture_view_ = nullptr;
+    other.config_              = {};
 
     return *this;
   }
 
-  RenderView::~RenderView() {
+  Texture2D::~Texture2D() {
     release();
   }
 
-  void RenderView::release() {
-    if (webgpu_view_) {
-      wgpuTextureViewRelease((WGPUTextureView) webgpu_view_);
-    }
-    if (webgpu_texture_) {
-      wgpuTextureRelease((WGPUTexture) webgpu_texture_);
+  void Texture2D::release() {
+    if (!webgpu_texture_) {
+      return;
     }
 
-    webgpu_texture_ = nullptr;
-    webgpu_view_    = nullptr;
+    wgpuTextureViewRelease((WGPUTextureView) webgpu_texture_view_);
+    wgpuTextureRelease((WGPUTexture) webgpu_texture_);
+    webgpu_texture_      = nullptr;
+    webgpu_texture_view_ = nullptr;
+    config_              = {};
+  }
+
+  bool Texture2D::is_valid() const {
+    return webgpu_texture_ != nullptr && webgpu_texture_view_ != nullptr;
+  }
+
+  void *Texture2D::get_webgpu_ptr() const {
+    return webgpu_texture_;
+  }
+
+  void *Texture2D::get_webgpu_view_ptr() const {
+    return webgpu_texture_view_;
+  }
+
+  u32 Texture2D::width() const {
+    return config_.width;
+  }
+
+  u32 Texture2D::height() const {
+    return config_.height;
+  }
+
+  u8 Texture2D::format_size() const {
+    return WebGPU::format_size(config_.format);
+  }
+
+  u8 Texture2D::mip_level_count() const {
+    return config_.mip_level_count;
+  }
+
+  void Texture2D::write(const void *data, Texture2DWriteConfig config) const {
+    // Arguments telling which part of the texture we upload to
+    // (together with the last argument of writeTexture)
+    WGPUTexelCopyTextureInfo dest{};
+    dest.texture  = (WGPUTexture) webgpu_texture_;
+    dest.mipLevel = config.mip_level;
+    dest.origin   = {.x = config.origin_x, .y = config.origin_y, .z = 0};
+    dest.aspect   = WGPUTextureAspect_All;
+
+    // Arguments telling how the C++ side pixel memory is laid out
+    WGPUTexelCopyBufferLayout source{};
+    source.offset       = config.pixel_offset;
+    source.bytesPerRow  = config.pixels_per_row * format_size();
+    source.rowsPerImage = config.pixel_count / config.pixels_per_row;
+
+    if (config.aspect_x == 0) {
+      config.aspect_x = config.pixels_per_row;
+    }
+
+    if (config.aspect_y == 0) {
+      config.aspect_y = config.pixel_count / config.pixels_per_row;
+    }
+
+    WGPUExtent3D write_size{
+      .width              = config.aspect_x,
+      .height             = config.aspect_y,
+      .depthOrArrayLayers = 1,
+    };
+
+    wgpuQueueWriteTexture(webgpu_queue, &dest, data, config.pixel_count * format_size(), &source, &write_size);
+  }
+
+  Maybe<Sampler> Sampler::create(SamplerConfig config) {
+    WGPUSamplerDescriptor desc{};
+    desc.addressModeU  = (WGPUAddressMode) config.address_mode_u;
+    desc.addressModeV  = (WGPUAddressMode) config.address_mode_v;
+    desc.addressModeW  = (WGPUAddressMode) config.address_mode_w;
+    desc.magFilter     = (WGPUFilterMode) config.mag_filter;
+    desc.minFilter     = (WGPUFilterMode) config.min_filter;
+    desc.mipmapFilter  = (WGPUMipmapFilterMode) config.mipmap_filter;
+    desc.lodMinClamp   = 0.0f;
+    desc.lodMaxClamp   = f32(config.mip_level_count);
+    desc.compare       = WGPUCompareFunction_Undefined;
+    desc.maxAnisotropy = 1;
+
+    WGPUSampler sampler = wgpuDeviceCreateSampler(webgpu_device, &desc);
+    if (!sampler) {
+      return {};
+    }
+
+    Sampler out{};
+    out.webgpu_sampler_ = sampler;
+    return out;
+  }
+
+  Sampler::Sampler(Sampler &&other) noexcept {
+    webgpu_sampler_       = other.webgpu_sampler_;
+    other.webgpu_sampler_ = nullptr;
+  }
+
+  Sampler &Sampler::operator=(Sampler &&other) noexcept {
+    if (this == &other) {
+      return *this;
+    }
+
+    release();
+
+    webgpu_sampler_       = other.webgpu_sampler_;
+    other.webgpu_sampler_ = nullptr;
+
+    return *this;
+  }
+
+  Sampler::~Sampler() {
+    release();
+  }
+
+  void Sampler::release() {
+    if (!webgpu_sampler_) {
+      return;
+    }
+
+    wgpuSamplerRelease((WGPUSampler) webgpu_sampler_);
+    webgpu_sampler_ = nullptr;
+  }
+
+  bool Sampler::is_valid() const {
+    return webgpu_sampler_ != nullptr;
+  }
+
+  void *Sampler::get_webgpu_ptr() const {
+    return webgpu_sampler_;
+  }
+
+  Maybe<RenderView> RenderView::from_surface(const Surface &surface, RenderViewConfig config) {
+    ASSERT(is_webgpu_initialized(), "WebGPU not initialized");
+    ASSERT(config.multisample_count == 1 || config.multisample_count == 4, "Multisample count not supported");
+
+    Maybe<Texture2D> target = Texture2D::get_target_texture(surface);
+    if (!target) {
+      return {};
+    }
+
+    Maybe<Texture2D> depth = {};
+    if (config.depth_enabled) {
+      depth = Texture2D::create({
+        .width             = target->width(),
+        .height            = target->height(),
+        .format            = config.depth_format,
+        .multisample_count = config.multisample_count,
+        .mip_level_count   = 1,
+        .render            = true,
+      });
+
+      if (!depth) {
+        return {};
+      }
+    }
+
+    Maybe<Texture2D> msaa = {};
+    if (config.multisample_count > 1) {
+      msaa = Texture2D::create({
+        .width             = target->width(),
+        .height            = target->height(),
+        .format            = surface.get_color_format(),
+        .multisample_count = config.multisample_count,
+        .mip_level_count   = 1,
+        .render            = true,
+      });
+
+      if (!msaa) {
+        return {};
+      }
+    }
+
+    RenderView view{};
+    view.target_ = target.move();
+    if (config.depth_enabled) {
+      view.depth_ = depth.move();
+    }
+
+    if (config.multisample_count > 1) {
+      view.msaa_ = msaa.move();
+    }
+
+    return view;
+  }
+
+  void RenderView::release() {
+    target_.release();
+    depth_.release();
+    msaa_.release();
   }
 
   bool RenderView::is_valid() const {
-    return webgpu_texture_ != nullptr && webgpu_texture_ != nullptr;
+    return target_.is_valid() && depth_.is_valid();
   }
 
-  void *RenderView::get_webgpu_ptr() const {
-    return webgpu_view_;
+  void *RenderView::get_webgpu_target_ptr() const {
+    return target_.get_webgpu_view_ptr();
+  }
+
+  void *RenderView::get_webgpu_depth_ptr() const {
+    return depth_.get_webgpu_view_ptr();
+  }
+
+  void *RenderView::get_webgpu_msaa_ptr() const {
+    return msaa_.get_webgpu_view_ptr();
+  }
+
+  BindGroup BindGroup::begin(const BindGroupLayout &layout) {
+    return BindGroup{
+      .layout = layout,
+    };
+  }
+
+  BindGroup &BindGroup::uniform(usize slot, Buffer &buffer, usize offset, usize size) {
+    if (size == 0) {
+      size = buffer.size();
+    }
+
+    ASSERT(layout.has_uniform(slot), "Slot does not exist");
+    ASSERT(size - offset == layout.uniforms[slot].size, "Size mismatch");
+    uniforms.push({
+      .binding = slot,
+      .buffer  = &buffer,
+      .offset  = offset,
+      .size    = size
+    });
+
+    return *this;
+  }
+
+  BindGroup &BindGroup::texture_2d(usize slot, Texture2D &texture_2d) {
+    ASSERT(layout.has_texture_2d(slot), "Slot does not exist");
+    textures_2d.push({
+      .binding    = slot,
+      .texture_2d = &texture_2d,
+    });
+
+    return *this;
+  }
+
+  BindGroup &BindGroup::sampler(usize slot, Sampler &sampler) {
+    ASSERT(layout.has_sampler(slot), "Slot does not exist");
+    samplers.push({
+      .binding = slot,
+      .sampler = &sampler,
+    });
+
+    return *this;
+  }
+
+  void *BindGroup::into_webgpu() const {
+    if (!is_webgpu_initialized()) {
+      return nullptr;
+    }
+
+    auto webgpu_layout = (WGPUBindGroupLayout) layout.into_webgpu();
+    if (!webgpu_layout) {
+      return nullptr;
+    }
+
+    Vec<WGPUBindGroupEntry> entries{};
+    entries.reserve(uniforms.len() + textures_2d.len());
+
+    for (auto [binding, buffer, offset, size]: uniforms) {
+      WGPUBindGroupEntry entry{};
+      entry.binding = binding;
+      entry.buffer  = (WGPUBuffer) buffer->get_webgpu_ptr();
+      entry.offset  = offset;
+      entry.size    = size;
+      entries.push(entry);
+    }
+
+    for (auto [binding, texture]: textures_2d) {
+      WGPUBindGroupEntry entry{};
+      entry.binding     = binding;
+      entry.textureView = (WGPUTextureView) texture->get_webgpu_view_ptr();
+      entries.push(entry);
+    }
+
+    for (auto [binding, sampler]: samplers) {
+      WGPUBindGroupEntry entry{};
+      entry.binding = binding;
+      entry.sampler = (WGPUSampler) sampler->get_webgpu_ptr();
+      entries.push(entry);
+    }
+
+    WGPUBindGroupDescriptor desc{};
+    desc.layout                     = webgpu_layout;
+    desc.entryCount                 = entries.len();
+    desc.entries                    = entries.ptr();
+    WGPUBindGroup webgpu_bind_group = wgpuDeviceCreateBindGroup(webgpu_device, &desc);
+    wgpuBindGroupLayoutRelease(webgpu_layout);
+    if (!webgpu_bind_group) {
+      return nullptr;
+    }
+
+    return webgpu_bind_group;
   }
 
   Maybe<RenderPass> RenderPass::begin(const RenderView &view, RenderPassConfig config) {
-    if (!is_webgpu_initialized()) {
-      return {};
-    }
+    ASSERT(is_webgpu_initialized(), "WebGPU not initialized");
 
     WGPUCommandEncoderDescriptor command_encoder_desc{};
     WGPUCommandEncoder           command_encoder = wgpuDeviceCreateCommandEncoder(webgpu_device, &command_encoder_desc);
@@ -717,17 +1264,35 @@ namespace Flock::Graphics::WebGPU {
     auto [r, g, b, a] = config.clear_color.normalized();
 
     WGPURenderPassColorAttachment color_attachment{};
-    color_attachment.clearValue    = WGPUColor{.r = r, .g = g, .b = b, .a = a};
-    color_attachment.loadOp        = config.load.color_attach ? WGPULoadOp_Clear : WGPULoadOp_Load;
-    color_attachment.storeOp       = config.store.color_attach ? WGPUStoreOp_Store : WGPUStoreOp_Discard;
-    color_attachment.view          = (WGPUTextureView) view.get_webgpu_ptr();
-    color_attachment.resolveTarget = nullptr;
-    color_attachment.depthSlice    = WGPU_DEPTH_SLICE_UNDEFINED;
+    color_attachment.clearValue = WGPUColor{.r = r, .g = g, .b = b, .a = a};
+    color_attachment.loadOp     = config.load.color_attach ? WGPULoadOp_Clear : WGPULoadOp_Load;
+    color_attachment.storeOp    = config.store.color_attach ? WGPUStoreOp_Store : WGPUStoreOp_Discard;
+    color_attachment.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
+    if (view.get_webgpu_msaa_ptr()) {
+      color_attachment.view          = (WGPUTextureView) view.get_webgpu_msaa_ptr();
+      color_attachment.resolveTarget = (WGPUTextureView) view.get_webgpu_target_ptr();
+    } else {
+      color_attachment.view          = (WGPUTextureView) view.get_webgpu_target_ptr();
+      color_attachment.resolveTarget = nullptr;
+    }
 
     WGPURenderPassDescriptor render_pass_desc{};
-    render_pass_desc.colorAttachmentCount     = 1;
-    render_pass_desc.colorAttachments         = &color_attachment;
-    render_pass_desc.depthStencilAttachment   = nullptr;
+    render_pass_desc.colorAttachmentCount   = 1;
+    render_pass_desc.colorAttachments       = &color_attachment;
+    render_pass_desc.depthStencilAttachment = nullptr;
+
+    WGPURenderPassDepthStencilAttachment depth_stencil_attachment{};
+    if (view.get_webgpu_depth_ptr()) {
+      depth_stencil_attachment.view              = (WGPUTextureView) view.get_webgpu_depth_ptr();
+      depth_stencil_attachment.depthClearValue   = config.clear_depth;
+      depth_stencil_attachment.depthLoadOp       = config.load.depth_attach ? WGPULoadOp_Clear : WGPULoadOp_Load;
+      depth_stencil_attachment.depthStoreOp      = config.load.depth_attach ? WGPUStoreOp_Store : WGPUStoreOp_Discard;
+      depth_stencil_attachment.depthReadOnly     = !config.depth_write;
+      depth_stencil_attachment.stencilClearValue = 0;
+      depth_stencil_attachment.stencilReadOnly   = true;
+      render_pass_desc.depthStencilAttachment    = &depth_stencil_attachment;
+    }
+
     WGPURenderPassEncoder render_pass_encoder = wgpuCommandEncoderBeginRenderPass(command_encoder, &render_pass_desc);
     if (!render_pass_encoder) {
       wgpuCommandEncoderRelease(command_encoder);
@@ -827,12 +1392,26 @@ namespace Flock::Graphics::WebGPU {
     return *this;
   }
 
-  RenderPass &RenderPass::draw_indexed(usize index_count, usize first_index) {
+  RenderPass &RenderPass::set_bind_group(usize idx, const BindGroup &bind_group) {
+    auto webgpu_bind_group = (WGPUBindGroup) bind_group.into_webgpu();
+    wgpuRenderPassEncoderSetBindGroup(
+      (WGPURenderPassEncoder) webgpu_render_pass_encoder_,
+      idx,
+      webgpu_bind_group,
+      0,
+      nullptr
+    );
+
+    wgpuBindGroupRelease(webgpu_bind_group);
+    return *this;
+  }
+
+  RenderPass &RenderPass::draw_indexed(usize idx_count, usize first_idx) {
     wgpuRenderPassEncoderDrawIndexed(
       (WGPURenderPassEncoder) webgpu_render_pass_encoder_,
-      index_count,
+      idx_count,
       1,
-      first_index,
+      first_idx,
       0,
       0
     );

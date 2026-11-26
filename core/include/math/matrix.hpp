@@ -72,7 +72,7 @@ namespace Flock::Math {
       return mat;
     }
 
-    static Matrix4 orthographic(const T right, const T left, const T top, const T bottom, const T near, const T far) {
+    static Matrix4 orthographic(const T left, const T right, const T bottom, const T top, const T near, const T far) {
       Matrix4 m   = Matrix4::identity();
       m.get(0, 0) = 2.0 / (right - left);
       m.get(1, 1) = 2.0 / (top - bottom);

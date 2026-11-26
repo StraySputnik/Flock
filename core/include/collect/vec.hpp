@@ -39,6 +39,13 @@ namespace Flock {
       return vector;
     }
 
+    template<typename ... Args>
+    static Vec with_elems(Args &&... args) {
+      Vec vector = {};
+      (vector.push(args), ... );
+      return vector;
+    }
+
     Vec() = default;
 
     Vec(const Vec &other) {

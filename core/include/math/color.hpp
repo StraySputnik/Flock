@@ -42,6 +42,21 @@ namespace Flock::Math {
       return {.r = 255, .g = 0, .b = 255};
     }
 
+    static Color3u8 lerp(Color3u8 lhs, Color3u8 rhs, f32 value) {
+      if (value > 1.0f) {
+        value = 1.0f;
+      }
+      if (value < 0.0f) {
+        value = 0.0f;
+      }
+
+      return {
+        .r = clamp_to_u8((1.0f - value) * lhs.r + value * rhs.r),
+        .g = clamp_to_u8((1.0f - value) * lhs.g + value * rhs.g),
+        .b = clamp_to_u8((1.0f - value) * lhs.b + value * rhs.b),
+      };
+    }
+
     Vector3f normalized() const {
       return Vector3f{
         .x = static_cast<f32>(r) / 255.0f,
@@ -190,6 +205,22 @@ namespace Flock::Math {
 
     static Color4u8 purple() {
       return {.r = 255, .g = 0, .b = 255, .a = 255};
+    }
+
+    static Color4u8 lerp(Color4u8 lhs, Color4u8 rhs, f32 value) {
+      if (value > 1.0f) {
+        value = 1.0f;
+      }
+      if (value < 0.0f) {
+        value = 0.0f;
+      }
+
+      return {
+        .r = clamp_to_u8((1.0f - value) * lhs.r + value * rhs.r),
+        .g = clamp_to_u8((1.0f - value) * lhs.g + value * rhs.g),
+        .b = clamp_to_u8((1.0f - value) * lhs.b + value * rhs.b),
+        .a = clamp_to_u8((1.0f - value) * lhs.a + value * rhs.a),
+      };
     }
 
     Vector4f normalized() const {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstring>
+
 #include "common.hpp"
 #include "hash.hpp"
 #include "random.hpp"
@@ -22,7 +24,7 @@ namespace Flock::Asset {
 
   template<typename T>
   constexpr Handle<T> get(const char *filepath) {
-    u64 id = hash(filepath);
+    u64 id = hash(filepath, strlen(filepath));
     return Handle<T>{.id = id};
   }
 

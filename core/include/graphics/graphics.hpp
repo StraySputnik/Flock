@@ -19,44 +19,6 @@ namespace Flock::Graphics {
     Mirror,
   };
 
-  enum class FaceWinding : u8 {
-    CW,
-    CCW,
-  };
-
-  enum class CullMode : u8 {
-    None,
-    BackFace,
-    FrontFace,
-  };
-
-  enum class BlendMode : u8 {
-    None,
-    SrcAlpha,
-    InvSrcAlpha,
-    DestAlpha,
-    InvDestAlpha,
-  };
-
-  enum class CompareMode: u8 {
-    Always,
-    Never,
-    Less,
-    LEqual,
-    Greater,
-    GEqual,
-    Equal,
-    NEqual,
-  };
-
-  enum class UniformType : u8 {
-    I32,
-    F32,
-    Vec2f,
-    Vec3f,
-    Vec4f,
-  };
-
   enum class FLK_API Projection {
     Orthographic,
     Perspective,
@@ -73,6 +35,16 @@ namespace Flock::Graphics {
     Vec<Color4u8> pixels = {}; // Left-to-right Top-to-bottom
     u32           width  = 0;
     u32           height = 0;
+
+    Color4u8 &get_pixel(u32 x, u32 y) {
+      return pixels[y * width + x];
+    }
+
+    const Color4u8 &get_pixel(u32 x, u32 y) const {
+      return pixels[y * width + x];
+    }
+
+    Image generate_mipmap(u8 level) const;
   };
 
   struct FLK_API Sampler {
@@ -103,18 +75,11 @@ namespace Flock::Graphics {
     static constexpr u8    TEX2        = 6;
     static constexpr u8    TEX3        = 7;
 
-    AssetHandle<Shader>         shader   = {};
-    Array<Texture2D, TEX_COUNT> textures = {};
-
-    Color4u8 color     = Color4u8::white();
-    f32      roughness = 0.5f;
-    f32      metallic  = 0.2f;
-
-    FaceWinding face_winding  = FaceWinding::CCW;
-    CullMode    cull_mode     = CullMode::BackFace;
-    BlendMode   blend_mode    = BlendMode::SrcAlpha;
-    CompareMode depth_compare = CompareMode::LEqual;
-    bool        depth_write   = true;
+    AssetHandle<Shader>         shader    = {};
+    Array<Texture2D, TEX_COUNT> textures  = {};
+    Color4u8                    color     = Color4u8::white();
+    f32                         roughness = 0.5f;
+    f32                         metallic  = 0.2f;
 
     Texture2D color_texture() {
       ASSERT(COLOR < TEX_COUNT, "Invalid texture");

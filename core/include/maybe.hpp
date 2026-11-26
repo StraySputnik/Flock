@@ -35,6 +35,22 @@ namespace Flock {
       return value_;
     }
 
+    const T &get_or(const T &fallback) {
+      if (has_value_) {
+        return value_;
+      }
+
+      return fallback;
+    }
+
+    T &get_or(T &fallback) {
+      if (has_value_) {
+        return value_;
+      }
+
+      return fallback;
+    }
+
     T get_or_default() const {
       if (has_value_) {
         return value_;
