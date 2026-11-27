@@ -21,7 +21,7 @@ namespace Flock {
     while (SDL_PollEvent(&event)) {
       switch (event.type) {
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED: {
-          OwnedRef<Event> e = OwnedRef<Event>::from_value(WindowClosedEvent{event.window.windowID});
+          OwnedRef<Event> e = OwnedRef<Event>::make(WindowClosedEvent{event.window.windowID});
           stack.push(std::move(e));
           break;
         }
@@ -33,7 +33,7 @@ namespace Flock {
     return stack;
   }
 
-  Maybe<SDLWindow> SDLWindow::create(WindowConfig config) {
+  Maybe<SDLWindow> SDLWindow::make(WindowConfig config) {
     if (window_count_ == 0) {
       ASSERT(start_sdl(), "Failed to initialize SDL");
     }
@@ -152,7 +152,7 @@ namespace Flock {
 
   StringSlice SDLWindow::title() const {
     const char *c_str = SDL_GetWindowTitle((SDL_Window *) window_ptr_);
-    return StringSlice::create(c_str, strlen(c_str));
+    return StringSlice(c_str, strlen(c_str));
   }
 
   WindowID SDLWindow::id() const {

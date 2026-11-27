@@ -2,10 +2,6 @@
 
 namespace Flock::ECS {
   Registry::~Registry() {
-    release();
-  }
-
-  void Registry::release() {
     for (usize i = 0; i < storages_.len(); i++) {
       if (!storages_[i]) {
         continue;

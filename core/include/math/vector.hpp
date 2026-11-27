@@ -13,8 +13,9 @@ namespace Flock::Math {
   struct Vector2 {
     T x = 0, y = 0;
 
-    static Vector2 xy(T x, T y) {
-      return {.x = x, .y = y};
+    Vector2() = default;
+
+    Vector2(T x, T y) : x(x), y(y) {
     }
 
     static Vector2 zero() {
@@ -22,23 +23,23 @@ namespace Flock::Math {
     }
 
     static Vector2 one() {
-      return {.x = 1, .y = 1};
+      return {1, 1};
     }
 
     static Vector2 up() {
-      return {.x = 0, .y = 1};
+      return {0, 1};
     }
 
     static Vector2 down() {
-      return {.x = 0, .y = -1};
+      return {0, -1};
     }
 
     static Vector2 right() {
-      return {.x = 1, .y = 0};
+      return {1, 0};
     }
 
     static Vector2 left() {
-      return {.x = -1, .y = 0};
+      return {-1, 0};
     }
 
     static f32 distance(const Vector2 &lhs, const Vector2 &rhs) {
@@ -67,8 +68,8 @@ namespace Flock::Math {
     Vector2 normalized() const {
       auto mag = magnitude();
       return Vector2{
-        .x = x / mag,
-        .y = y / mag,
+        x / mag,
+        y / mag,
       };
     }
 
@@ -76,45 +77,49 @@ namespace Flock::Math {
       return x * other.x + y * other.y;
     }
 
+    Vector2 operator-() const {
+      return Vector2{-x, -y};
+    }
+
     Vector2 operator+(const Vector2 &other) const {
       return Vector2{
-        .x = x + other.x,
-        .y = y + other.y,
+        x + other.x,
+        y + other.y,
       };
     }
 
     Vector2 operator-(const Vector2 &other) const {
       return Vector2{
-        .x = x - other.x,
-        .y = y - other.y,
+        x - other.x,
+        y - other.y,
       };
     }
 
     Vector2 operator*(const Vector2 &other) const {
       return Vector2{
-        .x = x * other.x,
-        .y = y * other.y,
+        x * other.x,
+        y * other.y,
       };
     }
 
     Vector2 operator*(T other) const {
       return Vector2{
-        .x = x * other,
-        .y = y * other,
+        x * other,
+        y * other,
       };
     }
 
     Vector2 operator/(const Vector2 &other) const {
       return Vector2{
-        .x = x / other.x,
-        .y = y / other.y,
+        x / other.x,
+        y / other.y,
       };
     }
 
     Vector2 operator/(T other) const {
       return Vector2{
-        .x = x / other,
-        .y = y / other,
+        x / other,
+        y / other,
       };
     }
 
@@ -167,8 +172,9 @@ namespace Flock::Math {
   struct Vector3 {
     T x = 0, y = 0, z = 0;
 
-    static Vector3 xyz(T x, T y, T z) {
-      return {.x = x, .y = y, .z = z};
+    Vector3() = default;
+
+    Vector3(T x, T y, T z) : x(x), y(y), z(z) {
     }
 
     static Vector3 zero() {
@@ -176,31 +182,31 @@ namespace Flock::Math {
     }
 
     static Vector3 one() {
-      return {.x = 1, .y = 1, .z = 1};
+      return {1, 1, 1};
     }
 
     static Vector3 up() {
-      return {.x = 0, .y = 1, .z = 0};
+      return {0, 1, 0};
     }
 
     static Vector3 down() {
-      return {.x = 0, .y = -1, .z = 0};
+      return {0, -1, 0};
     }
 
     static Vector3 right() {
-      return {.x = 1, .y = 0, .z = 0};
+      return {1, 0, 0};
     }
 
     static Vector3 left() {
-      return {.x = -1, .y = 0, .z = 0};
+      return {-1, 0, 0};
     }
 
     static Vector3 front() {
-      return {.x = 0, .y = 0, .z = 1};
+      return {0, 0, 1};
     }
 
     static Vector3 back() {
-      return {.x = 0, .y = 0, .z = -1};
+      return {0, 0, -1};
     }
 
     static f32 distance(const Vector3 &lhs, const Vector3 &rhs) {
@@ -230,9 +236,9 @@ namespace Flock::Math {
     Vector3 normalized() const {
       auto mag = magnitude();
       return Vector3{
-        .x = x / mag,
-        .y = y / mag,
-        .z = z / mag,
+        x / mag,
+        y / mag,
+        z / mag,
       };
     }
 
@@ -242,65 +248,69 @@ namespace Flock::Math {
 
     Vector3 cross(const Vector3 &other) const {
       return {
-        .x = y * other.z - z * other.y,
-        .y = z * other.x - x * other.z,
-        .z = x * other.y - y * other.x
+        y * other.z - z * other.y,
+        z * other.x - x * other.z,
+        x * other.y - y * other.x
       };
+    }
+
+    Vector3 operator-() const {
+      return Vector3{-x, -y, -z};
     }
 
     Vector3 operator+(const Vector3 &other) const {
       return Vector3{
-        .x = x + other.x,
-        .y = y + other.y,
-        .z = z + other.z,
+        x + other.x,
+        y + other.y,
+        z + other.z,
       };
     }
 
     Vector3 operator-(const Vector3 &other) const {
       return Vector3{
-        .x = x - other.x,
-        .y = y - other.y,
-        .z = z - other.z,
+        x - other.x,
+        y - other.y,
+        z - other.z,
       };
     }
 
     Vector3 operator*(const Vector3 &other) const {
       return Vector3{
-        .x = x * other.x,
-        .y = y * other.y,
-        .z = z * other.z,
+        x * other.x,
+        y * other.y,
+        z * other.z,
       };
     }
 
     Vector3 operator*(T other) const {
       return Vector3{
-        .x = x * other,
-        .y = y * other,
-        .z = z * other,
+        x * other,
+        y * other,
+        z * other,
       };
     }
 
     Vector3 operator*(const Matrix4<T> &mat) const {
       Vector3 vec{};
-      vec.x = x * mat.get(0, 0) + y * mat.get(0, 1) + z * mat.get(0, 2) + 1 * mat.get(0, 3);
-      vec.y = x * mat.get(1, 0) + y * mat.get(1, 1) + z * mat.get(1, 2) + 1 * mat.get(1, 3);
-      vec.z = x * mat.get(2, 0) + y * mat.get(2, 1) + z * mat.get(2, 2) + 1 * mat.get(2, 3);
+      vec.x * mat.get(0, 0) + y * mat.get(0, 1) + z * mat.get(0, 2) + 1 * mat.get(0, 3);
+      vec.x * mat.get(1, 0) + y * mat.get(1, 1) + z * mat.get(1, 2) + 1 * mat.get(1, 3);
+      vec.x * mat.get(2, 0) + y * mat.get(2, 1) + z * mat.get(2, 2) + 1 * mat.get(2, 3);
       return vec;
     }
 
     Vector3 operator/(const Vector3 &other) const {
       return Vector3{
-        .x = x / other.x,
-        .y = y / other.y,
-        .z = z / other.z,
+        x / other.x,
+        y / other.y,
+        z / other.z,
       };
     }
 
     Vector3 operator/(T other) const {
       return Vector3{
-        .x = x / other,
-        .y = y / other,
-        .z = z / other,
+        x / other,
+        y / other,
+        z / other,
       };
     }
 
@@ -367,8 +377,9 @@ namespace Flock::Math {
   struct Vector4 {
     T x = 0, y = 0, z = 0, w = 0;
 
-    static Vector4 xyzw(T x, T y, T z, T w) {
-      return {.x = x, .y = y, .z = z, .w = w};
+    Vector4() = default;
+
+    Vector4(T x, T y, T z, T w) : x(x), y(y), z(z), w(w) {
     }
 
     static Vector4 zero() {
@@ -376,7 +387,7 @@ namespace Flock::Math {
     }
 
     static Vector4 one() {
-      return {.x = 1, .y = 1, .z = 1, .w = 1};
+      return {1, 1, 1, 1};
     }
 
     static f32 distance(const Vector4 &lhs, const Vector4 &rhs) {
@@ -407,10 +418,10 @@ namespace Flock::Math {
     Vector4 normalized() const {
       auto mag = magnitude();
       return Vector4{
-        .x = x / mag,
-        .y = y / mag,
-        .z = z / mag,
-        .w = w / mag,
+        x / mag,
+        y / mag,
+        z / mag,
+        w / mag,
       };
     }
 
@@ -418,57 +429,61 @@ namespace Flock::Math {
       return x * other.x + y * other.y + z * other.z + w * other.w;
     }
 
+    Vector4 operator-() const {
+      return Vector4{-x, -y, -z, -w};
+    }
+
     Vector4 operator+(const Vector4 &other) const {
       return Vector4{
-        .x = x + other.x,
-        .y = y + other.y,
-        .z = z + other.z,
-        .w = w + other.w,
+        x + other.x,
+        y + other.y,
+        z + other.z,
+        w + other.w,
       };
     }
 
     Vector4 operator-(const Vector4 &other) const {
       return Vector4{
-        .x = x - other.x,
-        .y = y - other.y,
-        .z = z - other.z,
-        .w = w - other.w,
+        x - other.x,
+        y - other.y,
+        z - other.z,
+        w - other.w,
       };
     }
 
     Vector4 operator*(const Vector4 &other) const {
       return Vector4{
-        .x = x * other.x,
-        .y = y * other.y,
-        .z = z * other.z,
-        .w = w * other.w,
+        x * other.x,
+        y * other.y,
+        z * other.z,
+        w * other.w,
       };
     }
 
     Vector4 operator*(T other) const {
       return Vector4{
-        .x = x * other,
-        .y = y * other,
-        .z = z * other,
-        .w = w * other,
+        x * other,
+        y * other,
+        z * other,
+        w * other,
       };
     }
 
     Vector4 operator/(const Vector4 &other) const {
       return Vector4{
-        .x = x / other.x,
-        .y = y / other.y,
-        .z = z / other.z,
-        .w = w / other.w,
+        x / other.x,
+        y / other.y,
+        z / other.z,
+        w / other.w,
       };
     }
 
     Vector4 operator/(T other) const {
       return Vector4{
-        .x = x / other,
-        .y = y / other,
-        .z = z / other,
-        .w = w / other,
+        x / other,
+        y / other,
+        z / other,
+        w / other,
       };
     }
 
@@ -522,10 +537,10 @@ namespace Flock::Math {
 
     Vector4 operator*(const Matrix4<T> &mat) const {
       Vector4 vec{};
-      vec.x = x * mat.get(0, 0) + y * mat.get(0, 1) + z * mat.get(0, 2) + w * mat.get(0, 3);
-      vec.y = x * mat.get(1, 0) + y * mat.get(1, 1) + z * mat.get(1, 2) + w * mat.get(1, 3);
-      vec.z = x * mat.get(2, 0) + y * mat.get(2, 1) + z * mat.get(2, 2) + w * mat.get(2, 3);
-      vec.w = x * mat.get(3, 0) + y * mat.get(3, 1) + z * mat.get(3, 2) + w * mat.get(3, 3);
+      vec.x * mat.get(0, 0) + y * mat.get(0, 1) + z * mat.get(0, 2) + w * mat.get(0, 3);
+      vec.x * mat.get(1, 0) + y * mat.get(1, 1) + z * mat.get(1, 2) + w * mat.get(1, 3);
+      vec.x * mat.get(2, 0) + y * mat.get(2, 1) + z * mat.get(2, 2) + w * mat.get(2, 3);
+      vec.x * mat.get(3, 0) + y * mat.get(3, 1) + z * mat.get(3, 2) + w * mat.get(3, 3);
       return vec;
     }
 
@@ -558,7 +573,7 @@ namespace Flock {
   using Vector4u = Math::Vector4<u32>;
 
   inline String to_string(Vector2f vec) {
-    String string = "(";
+    String string("(");
     string.push_str(to_string(vec.x));
     string.push_str(", ");
     string.push_str(to_string(vec.y));
@@ -567,7 +582,7 @@ namespace Flock {
   }
 
   inline String to_string(Vector3f vec) {
-    String string = "(";
+    String string("(");
     string.push_str(to_string(vec.x));
     string.push_str(", ");
     string.push_str(to_string(vec.y));
@@ -578,7 +593,7 @@ namespace Flock {
   }
 
   inline String to_string(Vector4f vec) {
-    String string = "(";
+    String string("(");
     string.push_str(to_string(vec.x));
     string.push_str(", ");
     string.push_str(to_string(vec.y));

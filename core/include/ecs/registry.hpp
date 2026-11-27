@@ -34,29 +34,12 @@ namespace Flock::ECS {
     Vec<ResourceInterface> resource_interfaces_ = {};
 
   public:
-    static Registry create() {
-      Registry registry{};
-      return registry;
-    }
-
-    template<typename... Args>
-    static Registry create() {
-      Registry registry{};
-      (registry.register_comp<Args>(), ...);
-      return registry;
-    }
-
-    Registry() = default;
-
-    Registry(const Registry &other)     = delete;
-    Registry(Registry &&other) noexcept = default;
-
+    Registry()                                     = default;
+    Registry(const Registry &other)                = delete;
+    Registry(Registry &&other) noexcept            = default;
     Registry &operator=(const Registry &other)     = delete;
     Registry &operator=(Registry &&other) noexcept = default;
-
     ~Registry();
-
-    void release();
 
     template<typename T>
     void register_comp() {

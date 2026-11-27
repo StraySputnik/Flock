@@ -6,9 +6,6 @@
 #include "memory/allocator.hpp"
 
 namespace Flock {
-  static constexpr usize VECTOR_INIT_LENGTH = 8;
-  static constexpr f32   VECTOR_GROW_FACTOR = 1.4f;
-
   template<typename T>
   class Vec {
     T *        ptr_       = nullptr;
@@ -17,36 +14,36 @@ namespace Flock {
     usize      cap_       = 0;
 
   public:
-    static Vec create() {
-      Vec vector        = {};
-      vector.allocator_ = Allocator::get_global();
-      vector.len_       = 0;
-      vector.cap_       = VECTOR_INIT_LENGTH;
+    static constexpr usize INITIAL_LEN = 8;
+    static constexpr f32   GROW_FACTOR = 1.4f;
 
-      vector.ptr_ = static_cast<T *>(alloc(vector.allocator_, VECTOR_INIT_LENGTH * sizeof(T), alignof(T)));
-      ASSERT(vector.ptr_, "Allocation failed");
-      return vector;
+    Vec() {
+      allocator_ = Allocator::get_global();
+      len_       = 0;
+      cap_       = INITIAL_LEN;
+      ptr_       = static_cast<T *>(alloc(allocator_, INITIAL_LEN * sizeof(T), alignof(T)));
+      ASSERT(ptr_, "Allocation failed");
     }
 
-    static Vec with_capacity(usize cap) {
-      Vec vector        = {};
-      vector.allocator_ = Allocator::get_global();
-      vector.len_       = 0;
-      vector.cap_       = cap;
-
-      vector.ptr_ = static_cast<T *>(alloc(vector.allocator_, cap * sizeof(T), alignof(T)));
-      ASSERT(vector.ptr_, "Allocation failed");
-      return vector;
+    explicit Vec(usize cap) {
+      allocator_ = Allocator::get_global();
+      len_       = 0;
+      cap_       = cap;
+      ptr_       = static_cast<T *>(alloc(allocator_, cap * sizeof(T), alignof(T)));
+      ASSERT(ptr_, "Allocation failed");
     }
 
-    template<typename ... Args>
-    static Vec with_elems(Args &&... args) {
-      Vec vector = {};
-      (vector.push(args), ... );
-      return vector;
-    }
+    Vec(std::initializer_list<T> init) {
+      allocator_ = Allocator::get_global();
+      len_       = init.size();
+      cap_       = init.size();
+      ptr_       = static_cast<T *>(alloc(allocator_, init.size() * sizeof(T), alignof(T)));
+      ASSERT(ptr_, "Allocation failed");
 
-    Vec() = default;
+      for (usize i = 0; i < init.size(); i++) {
+        ptr_[i] = *(init.begin() + i);
+      }
+    }
 
     Vec(const Vec &other) {
       if constexpr (!std::is_copy_constructible_v<T>) {
@@ -132,7 +129,7 @@ namespace Flock {
       }
 
       if (len_ > cap_) {
-        UNREACHABLE; // For a gcc warning
+        UNREACHABLE(); // For a gcc warning
       }
 
       for (usize i = 0; i < len_; i++) {
@@ -148,12 +145,12 @@ namespace Flock {
 
     void reserve(const usize additional) {
       usize new_cap = cap_;
-      if (new_cap < VECTOR_INIT_LENGTH) {
-        new_cap = VECTOR_INIT_LENGTH;
+      if (new_cap < INITIAL_LEN) {
+        new_cap = INITIAL_LEN;
       }
 
       while (new_cap < len_ + additional) {
-        new_cap *= VECTOR_GROW_FACTOR;
+        new_cap *= GROW_FACTOR;
       }
 
       ptr_ = static_cast<T *>(realloc(allocator_, ptr_, cap_ * sizeof(T), new_cap * sizeof(T), alignof(T)));
@@ -415,7 +412,7 @@ namespace Flock {
     }
 
     Vec split_off(const usize at) {
-      Vec vec = with_capacity(len_ - at);
+      Vec vec(len_ - at);
       for (usize i = at; i < len_; i++) {
         vec.push(std::move(ptr_[i]));
       }
@@ -461,7 +458,7 @@ namespace Flock {
 
     void sort() {
       // TODO: Implement sorting
-      PANIC;
+      PANIC();
     }
 
     void fill(const T &value) {

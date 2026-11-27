@@ -64,6 +64,7 @@ add_library(
         include/graphics/webgpu/webgpu.hpp
         src/graphics/webgpu/webgpu.cpp
         src/graphics/graphics.cpp
+        src/graphics/renderer.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/include)

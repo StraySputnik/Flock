@@ -17,7 +17,7 @@ namespace Flock {
 
   CallbackID EventHandler::subscribe(EventCallback callback) {
     if (!dead_callbacks_.is_empty()) {
-      const CallbackID id = dead_callbacks_.pop();
+      const CallbackID id = dead_callbacks_.pop().get();
       callbacks_[id]      = callback;
       return id;
     }

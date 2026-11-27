@@ -1,16 +1,12 @@
 #include "file_system/path.hpp"
 
 namespace Flock::FileSystem {
-  Path Path::from_string(const String &path) {
-    Path filepath{};
-    filepath.parse(path.as_slice());
-    return filepath;
+  Path::Path(const String &path) {
+    parse(path.as_slice());
   }
 
-  Path Path::from_c_str(const char *path) {
-    Path filepath{};
-    filepath.parse(StringSlice::from_c_str(path));
-    return filepath;
+  Path::Path(const char *path) {
+    parse(StringSlice(path));
   }
 
   bool Path::is_empty() const {
@@ -38,18 +34,18 @@ namespace Flock::FileSystem {
   }
 
   String Path::filename() const {
-    return parts_.is_empty() ? String::empty() : *parts_.last();
+    return parts_.is_empty() ? String{} : *parts_.last();
   }
 
   String Path::extension() const {
     const String name = filename();
     if (name == "." || name == "..") {
-      return String::empty();
+      return String{};
     }
 
     auto pos = name.rfind('.');
     return !pos || pos.get() == 0
-             ? String::empty()
+             ? String{}
              : name.get(pos.get() + 1, name.len() - pos.get() - 1).to_string();
   }
 
@@ -106,7 +102,7 @@ namespace Flock::FileSystem {
         return {};
       }
 
-      r.parts_.push(String::from_c_str(".."));
+      r.parts_.push(String(".."));
     }
 
     r.parts_.reserve(parts_.len() - i);
@@ -227,7 +223,7 @@ namespace Flock::FileSystem {
       }
     } else {
       if (!t.is_empty() && t[0] == '/') {
-        root_ = String::from_c_str("/");
+        root_ = String("/");
         i     = 1;
       }
     }

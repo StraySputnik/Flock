@@ -6,40 +6,41 @@ namespace Flock::Math {
   struct Color3u8 {
     u8 r = 0, g = 0, b = 0;
 
-    static Color3u8 rgb(u8 r, u8 g, u8 b) {
-      return {.r = r, .g = g, .b = b};
+    Color3u8() = default;
+
+    Color3u8(u8 r, u8 g, u8 b) : r(r), g(g), b(b) {
+    }
+
+    static Color3u8 white() {
+      return {255, 255, 255};
+    }
+
+    static Color3u8 red() {
+      return {255, 0, 0};
+    }
+
+    static Color3u8 green() {
+      return {0, 255, 0};
+    }
+
+    static Color3u8 blue() {
+      return {0, 0, 255};
+    }
+
+    static Color3u8 yellow() {
+      return {255, 255, 0};
+    }
+
+    static Color3u8 cyan() {
+      return {0, 255, 255};
+    }
+
+    static Color3u8 purple() {
+      return {255, 0, 255};
     }
 
     static Color3u8 black() {
       return {};
-    }
-
-    static Color3u8 white() {
-      return {.r = 255, .g = 255, .b = 255};
-    }
-
-    static Color3u8 red() {
-      return {.r = 255, .g = 0, .b = 0};
-    }
-
-    static Color3u8 green() {
-      return {.r = 0, .g = 255, .b = 0};
-    }
-
-    static Color3u8 blue() {
-      return {.r = 0, .g = 0, .b = 255};
-    }
-
-    static Color3u8 yellow() {
-      return {.r = 255, .g = 255, .b = 0};
-    }
-
-    static Color3u8 cyan() {
-      return {.r = 0, .g = 255, .b = 255};
-    }
-
-    static Color3u8 purple() {
-      return {.r = 255, .g = 0, .b = 255};
     }
 
     static Color3u8 lerp(Color3u8 lhs, Color3u8 rhs, f32 value) {
@@ -51,65 +52,65 @@ namespace Flock::Math {
       }
 
       return {
-        .r = clamp_to_u8((1.0f - value) * lhs.r + value * rhs.r),
-        .g = clamp_to_u8((1.0f - value) * lhs.g + value * rhs.g),
-        .b = clamp_to_u8((1.0f - value) * lhs.b + value * rhs.b),
+        clamp_to_u8((1.0f - value) * lhs.r + value * rhs.r),
+        clamp_to_u8((1.0f - value) * lhs.g + value * rhs.g),
+        clamp_to_u8((1.0f - value) * lhs.b + value * rhs.b),
       };
     }
 
     Vector3f normalized() const {
-      return Vector3f{
-        .x = static_cast<f32>(r) / 255.0f,
-        .y = static_cast<f32>(g) / 255.0f,
-        .z = static_cast<f32>(b) / 255.0f,
+      return {
+        static_cast<f32>(r) / 255.0f,
+        static_cast<f32>(g) / 255.0f,
+        static_cast<f32>(b) / 255.0f,
       };
     }
 
     Color3u8 operator+(const Color3u8 &other) const {
-      return Color3u8{
-        .r = clamp_to_u8(r + other.r),
-        .g = clamp_to_u8(g + other.g),
-        .b = clamp_to_u8(b + other.b),
+      return {
+        clamp_to_u8(r + other.r),
+        clamp_to_u8(g + other.g),
+        clamp_to_u8(b + other.b),
       };
     }
 
     Color3u8 operator-(const Color3u8 &other) const {
-      return Color3u8{
-        .r = clamp_to_u8(r - other.r),
-        .g = clamp_to_u8(g - other.g),
-        .b = clamp_to_u8(b - other.b),
+      return {
+        clamp_to_u8(r - other.r),
+        clamp_to_u8(g - other.g),
+        clamp_to_u8(b - other.b),
       };
     }
 
     Color3u8 operator*(const Color3u8 &other) const {
-      return Color3u8{
-        .r = clamp_to_u8(r * other.r),
-        .g = clamp_to_u8(g * other.g),
-        .b = clamp_to_u8(b * other.b),
+      return {
+        clamp_to_u8(r * other.r),
+        clamp_to_u8(g * other.g),
+        clamp_to_u8(b * other.b),
       };
     }
 
     Color3u8 operator/(const Color3u8 &other) const {
-      return Color3u8{
-        .r = clamp_to_u8(r / other.r),
-        .g = clamp_to_u8(g / other.g),
-        .b = clamp_to_u8(b / other.b),
+      return {
+        clamp_to_u8(r / other.r),
+        clamp_to_u8(g / other.g),
+        clamp_to_u8(b / other.b),
       };
     }
 
     Color3u8 operator*(u8 other) const {
-      return Color3u8{
-        .r = clamp_to_u8(r * other),
-        .g = clamp_to_u8(g * other),
-        .b = clamp_to_u8(b * other),
+      return {
+        clamp_to_u8(r * other),
+        clamp_to_u8(g * other),
+        clamp_to_u8(b * other),
       };
     }
 
     Color3u8 operator/(u8 other) const {
-      return Color3u8{
-        .r = clamp_to_u8(r / other),
-        .g = clamp_to_u8(g / other),
-        .b = clamp_to_u8(b / other),
+      return {
+        clamp_to_u8(r / other),
+        clamp_to_u8(g / other),
+        clamp_to_u8(b / other),
       };
     }
 
@@ -167,8 +168,9 @@ namespace Flock::Math {
   struct Color4u8 {
     u8 r = 0, g = 0, b = 0, a = 255;
 
-    static Color4u8 rgba(u8 r, u8 g, u8 b, u8 a) {
-      return {.r = r, .g = g, .b = b, .a = a};
+    Color4u8() = default;
+
+    Color4u8(u8 r, u8 g, u8 b, u8 a) : r(r), g(g), b(b), a(a) {
     }
 
     static Color4u8 black() {
@@ -176,35 +178,35 @@ namespace Flock::Math {
     }
 
     static Color4u8 white() {
-      return {.r = 255, .g = 255, .b = 255, .a = 255};
+      return {255, 255, 255, 255};
     }
 
     static Color4u8 transparent() {
-      return {.r = 0, .g = 0, .b = 0, .a = 0};
+      return {0, 0, 0, 0};
     }
 
     static Color4u8 red() {
-      return {.r = 255, .g = 0, .b = 0, .a = 255};
+      return {255, 0, 0, 255};
     }
 
     static Color4u8 green() {
-      return {.r = 0, .g = 255, .b = 0, .a = 255};
+      return {0, 255, 0, 255};
     }
 
     static Color4u8 blue() {
-      return {.r = 0, .g = 0, .b = 255, .a = 255};
+      return {0, 0, 255, 255};
     }
 
     static Color4u8 yellow() {
-      return {.r = 255, .g = 255, .b = 0, .a = 255};
+      return {255, 255, 0, 255};
     }
 
     static Color4u8 cyan() {
-      return {.r = 0, .g = 255, .b = 255, .a = 255};
+      return {0, 255, 255, 255};
     }
 
     static Color4u8 purple() {
-      return {.r = 255, .g = 0, .b = 255, .a = 255};
+      return {255, 0, 255, 255};
     }
 
     static Color4u8 lerp(Color4u8 lhs, Color4u8 rhs, f32 value) {
@@ -216,73 +218,73 @@ namespace Flock::Math {
       }
 
       return {
-        .r = clamp_to_u8((1.0f - value) * lhs.r + value * rhs.r),
-        .g = clamp_to_u8((1.0f - value) * lhs.g + value * rhs.g),
-        .b = clamp_to_u8((1.0f - value) * lhs.b + value * rhs.b),
-        .a = clamp_to_u8((1.0f - value) * lhs.a + value * rhs.a),
+        clamp_to_u8((1.0f - value) * lhs.r + value * rhs.r),
+        clamp_to_u8((1.0f - value) * lhs.g + value * rhs.g),
+        clamp_to_u8((1.0f - value) * lhs.b + value * rhs.b),
+        clamp_to_u8((1.0f - value) * lhs.a + value * rhs.a),
       };
     }
 
     Vector4f normalized() const {
-      return Vector4f{
-        .x = static_cast<f32>(r) / 255.0f,
-        .y = static_cast<f32>(g) / 255.0f,
-        .z = static_cast<f32>(b) / 255.0f,
-        .w = static_cast<f32>(a) / 255.0f,
+      return {
+        static_cast<f32>(r) / 255.0f,
+        static_cast<f32>(g) / 255.0f,
+        static_cast<f32>(b) / 255.0f,
+        static_cast<f32>(a) / 255.0f,
       };
     }
 
     Color4u8 operator+(const Color4u8 &other) const {
       return Color4u8{
-        .r = clamp_to_u8(r + other.r),
-        .g = clamp_to_u8(g + other.g),
-        .b = clamp_to_u8(b + other.b),
-        .a = clamp_to_u8(a + other.a),
+        clamp_to_u8(r + other.r),
+        clamp_to_u8(g + other.g),
+        clamp_to_u8(b + other.b),
+        clamp_to_u8(a + other.a),
       };
     }
 
     Color4u8 operator-(const Color4u8 &other) const {
       return Color4u8{
-        .r = clamp_to_u8(r - other.r),
-        .g = clamp_to_u8(g - other.g),
-        .b = clamp_to_u8(b - other.b),
-        .a = clamp_to_u8(a - other.a),
+        clamp_to_u8(r - other.r),
+        clamp_to_u8(g - other.g),
+        clamp_to_u8(b - other.b),
+        clamp_to_u8(a - other.a),
       };
     }
 
     Color4u8 operator*(const Color4u8 &other) const {
       return Color4u8{
-        .r = clamp_to_u8(r * other.r),
-        .g = clamp_to_u8(g * other.g),
-        .b = clamp_to_u8(b * other.b),
-        .a = clamp_to_u8(a * other.a),
+        clamp_to_u8(r * other.r),
+        clamp_to_u8(g * other.g),
+        clamp_to_u8(b * other.b),
+        clamp_to_u8(a * other.a),
       };
     }
 
     Color4u8 operator/(const Color4u8 &other) const {
       return Color4u8{
-        .r = clamp_to_u8(r / other.r),
-        .g = clamp_to_u8(g / other.g),
-        .b = clamp_to_u8(b / other.b),
-        .a = clamp_to_u8(a / other.a),
+        clamp_to_u8(r / other.r),
+        clamp_to_u8(g / other.g),
+        clamp_to_u8(b / other.b),
+        clamp_to_u8(a / other.a),
       };
     }
 
     Color4u8 operator*(u8 other) const {
       return Color4u8{
-        .r = clamp_to_u8(r * other),
-        .g = clamp_to_u8(g * other),
-        .b = clamp_to_u8(b * other),
-        .a = clamp_to_u8(a * other),
+        clamp_to_u8(r * other),
+        clamp_to_u8(g * other),
+        clamp_to_u8(b * other),
+        clamp_to_u8(a * other),
       };
     }
 
     Color4u8 operator/(u8 other) const {
       return Color4u8{
-        .r = clamp_to_u8(r / other),
-        .g = clamp_to_u8(g / other),
-        .b = clamp_to_u8(b / other),
-        .a = clamp_to_u8(a / other),
+        clamp_to_u8(r / other),
+        clamp_to_u8(g / other),
+        clamp_to_u8(b / other),
+        clamp_to_u8(a / other),
       };
     }
 

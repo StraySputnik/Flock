@@ -20,26 +20,23 @@ namespace Flock::FileSystem {
   public:
     static Maybe<File> open(const Filepath &filepath, FileMode mode);
 
-    File() = default;
-
     File(const File &) = delete;
     File(File &&other) noexcept;
-
     File &operator=(const File &) = delete;
     File &operator=(File &&other) noexcept;
-
     ~File();
-
-    void release();
 
     bool is_open() const;
     u64  size() const;
 
     bool read_exact(void *data, usize size, u64 offset) const;
-    bool write_all(const void *data, usize size, u64 offset);
+    bool write_all(const void *data, usize size, u64 offset) const;
 
-    Maybe<String> to_string() const;
+  private:
+    File() = default;
   };
+
+  String to_string(const File &file);
 }
 
 namespace Flock {

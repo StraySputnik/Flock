@@ -193,7 +193,9 @@ namespace Flock::FileSystem {
       return *this;
     }
 
-    release();
+    if (is_open()) {
+      close(fd_);
+    }
 
     fd_       = other.fd_;
     other.fd_ = -1;
@@ -202,15 +204,9 @@ namespace Flock::FileSystem {
   }
 
   File::~File() {
-    release();
-  }
-
-  void File::release() {
     if (is_open()) {
       close(fd_);
     }
-
-    fd_ = -1;
   }
 
   bool File::is_open() const {
@@ -218,14 +214,14 @@ namespace Flock::FileSystem {
   }
 
   u64 File::size() const {
-    ASSERT(is_open(), "Invalid object");
+    ASSERT(is_open(), "Invalid operation");
 
     struct stat st{};
     return fstat(fd_, &st) == 0 ? static_cast<u64>(st.st_size) : 0;
   }
 
   bool File::read_exact(void *data, const usize size, const u64 offset) const {
-    ASSERT(is_open(), "Invalid object");
+    ASSERT(is_open(), "Invalid operation");
 
     auto *dst  = static_cast<u8 *>(data);
     usize done = 0;
@@ -249,7 +245,7 @@ namespace Flock::FileSystem {
     return true;
   }
 
-  bool File::write_all(const void *data, const usize size, const u64 offset) {
+  bool File::write_all(const void *data, const usize size, const u64 offset) const {
     ASSERT(is_open(), "Invalid object");
 
     const auto *src  = static_cast<const u8 *>(data);
@@ -273,19 +269,18 @@ namespace Flock::FileSystem {
 
     return true;
   }
-
 #endif
 
-  Maybe<String> File::to_string() const {
-    const usize sz = size();
+  String to_string(const File &file) {
+    const usize sz = file.size();
     if (sz == 0) {
       return {};
     }
 
-    String string = String::with_capacity(sz);
+    String string(sz);
     string.resize(sz, '\0');
 
-    if (!read_exact(string.ptr(), sz, 0)) {
+    if (!file.read_exact(string.ptr(), sz, 0)) {
       return {};
     }
 

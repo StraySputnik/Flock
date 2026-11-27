@@ -45,7 +45,7 @@ namespace Flock::FileSystem {
       return string;
     }
 
-    Vec<char> buffer = Vec<char>::create();
+    Vec<char> buffer = Vec<char>();
     buffer.resize(static_cast<usize>(length));
     WideCharToMultiByte(CP_UTF8, 0, wide, -1, buffer.ptr(), length, nullptr, nullptr);
 
@@ -60,7 +60,7 @@ namespace Flock::FileSystem {
     String pattern = dir;
     pattern.push('*');
 
-    Vec<wchar_t> wide_pattern = Vec<wchar_t>::create();
+    Vec<wchar_t> wide_pattern = Vec<wchar_t>();
     if (!to_wide(pattern, wide_pattern)) {
       return false;
     }
@@ -105,7 +105,7 @@ namespace Flock::FileSystem {
   }
 
   bool Directory::exists(const Filepath &filepath) {
-    Vec<wchar_t> wide = Vec<wchar_t>::create();
+    Vec<wchar_t> wide = Vec<wchar_t>();
     if (!to_wide(filepath.to_native_string(), wide)) {
       return false;
     }
@@ -115,7 +115,7 @@ namespace Flock::FileSystem {
   }
 
   static void make_directory(const String &path) {
-    Vec<wchar_t> wide = Vec<wchar_t>::create();
+    Vec<wchar_t> wide = Vec<wchar_t>();
     if (to_wide(path, wide)) {
       CreateDirectoryW(wide.ptr(), nullptr); // "already exists" and other failures are caught by the final exists()
     }
@@ -142,7 +142,7 @@ namespace Flock::FileSystem {
       if (item->d_type == DT_DIR) {
         entry.is_directory = true;
         entry.path.push(Filepath::NATIVE_SEP);
-        descend            = true;
+        descend = true;
       } else if (item->d_type == DT_REG) {
         entry.is_file = true;
       } else {
@@ -186,7 +186,7 @@ namespace Flock::FileSystem {
 
 #endif
 
-  bool Directory::create(const Filepath &filepath) {
+  bool Directory::make(const Filepath &filepath) {
     const String full   = filepath.to_native_string();
     const char * chars  = full.c_str();
     String       prefix = {};
@@ -206,7 +206,7 @@ namespace Flock::FileSystem {
   static Maybe<Vec<RawEntry>> collect(const Filepath &filepath, const bool recursive) {
     const String root = filepath.to_native_string();
 
-    Vec<RawEntry> entries = Vec<RawEntry>::create();
+    Vec<RawEntry> entries{};
     if (!walk(root, recursive, entries)) {
       return {};
     }
@@ -220,12 +220,12 @@ namespace Flock::FileSystem {
       return {};
     }
 
-    Vec<DirectoryEntry> result = Vec<DirectoryEntry>::with_capacity(entries->len());
+    Vec<DirectoryEntry> result = Vec<DirectoryEntry>(entries->len());
     for (usize i = 0; i < entries->len(); ++i) {
       RawEntry &entry = (*entries)[i];
 
       DirectoryEntry out;
-      out.path         = Filepath::from_string(entry.path);
+      out.path         = Filepath(entry.path);
       out.is_directory = entry.is_directory;
       result.push(std::move(out));
     }
@@ -239,11 +239,11 @@ namespace Flock::FileSystem {
       return {};
     }
 
-    Vec<Filepath> result = Vec<Filepath>::create();
+    Vec<Filepath> result{};
     for (usize i = 0; i < entries->len(); ++i) {
       RawEntry &entry = (*entries)[i];
       if (entry.is_file) {
-        result.push(Filepath::from_string(entry.path));
+        result.push(Filepath(entry.path));
       }
     }
 

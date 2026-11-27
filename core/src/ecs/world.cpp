@@ -1,11 +1,6 @@
 #include "ecs/world.hpp"
 
 namespace Flock::ECS {
-  World World::create() {
-    World world{};
-    return world;
-  }
-
   Entity World::spawn() {
     return registry_.spawn();
   }

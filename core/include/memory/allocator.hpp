@@ -19,7 +19,7 @@ namespace Flock {
     virtual void *alloc(usize size, usize align) = 0;
     virtual void *realloc(void *src, usize src_size, usize dest_size, usize align) = 0;
     virtual void  release(void *ptr, usize size) = 0;
-    virtual void  clear() = 0;
+    virtual void  reset() = 0;
   };
 
   FLK_API void *alloc(Allocator *allocator, usize size, usize align = alignof(usize));
@@ -40,9 +40,7 @@ namespace Flock {
     usize offset_ = 0;
 
   public:
-    static Maybe<BumpAllocator> create(usize size);
-
-    BumpAllocator() = default;
+    static Maybe<BumpAllocator> make(usize size);
 
     BumpAllocator(const BumpAllocator &other) = delete;
     BumpAllocator(BumpAllocator &&other) noexcept;
@@ -55,8 +53,11 @@ namespace Flock {
     void *alloc(usize size, usize align) override;
     void *realloc(void *src, usize src_size, usize dest_size, usize align) override;
     void  release(void *ptr, usize size) override;
-    void  clear() override;
+    void  reset() override;
 
     void set_global();
+
+  private:
+    BumpAllocator() = default;
   };
 }

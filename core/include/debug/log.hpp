@@ -66,7 +66,7 @@ namespace Flock::Debug {
   }
 
   struct FLK_API LoggerConfig {
-    String log_format = String::from_c_str("%N: [%Y-%m-%d %H:%M:%S] (%c) ");
+    String log_format = String("%N: [%Y-%m-%d %H:%M:%S] (%c) ");
     u8     log_level  = All;
     bool   ansi       = true;
   };
@@ -80,18 +80,18 @@ namespace Flock::Debug {
     static String format(StringSlice slice, const char *name, LogLevel level);
 
   public:
-    static Logger &create(const char *name, const LoggerConfig &config) {
-      ASSERT(!loggers_.has(String::from_c_str(name)), "Logger already exists");
+    static Logger &make(const char *name, const LoggerConfig &config) {
+      ASSERT(!loggers_.has(String(name)), "Logger already exists");
       if (config.ansi) {
         enable_ansi();
       }
 
-      loggers_[String::from_c_str(name)].config_ = config;
-      loggers_[String::from_c_str(name)].name_   = String::from_c_str(name);
-      return loggers_[String::from_c_str(name)];
+      loggers_[String(name)].config_ = config;
+      loggers_[String(name)].name_   = String(name);
+      return loggers_[String(name)];
     }
 
-    static Logger &create(const StringSlice name, const LoggerConfig &config) {
+    static Logger &make(const StringSlice name, const LoggerConfig &config) {
       ASSERT(!loggers_.has(name.to_string()), "Logger already exists");
       if (config.ansi) {
         enable_ansi();
@@ -107,20 +107,20 @@ namespace Flock::Debug {
     }
 
     static Logger *get(const char *name) {
-      return loggers_.get(String::from_c_str(name));
+      return loggers_.get(String(name));
     }
 
-    static Logger &get_or_create(const char *name, const LoggerConfig &config = {}) {
+    static Logger &get_or_make(const char *name, const LoggerConfig &config = {}) {
       if (!get(name)) {
-        return create(name, config);
+        return make(name, config);
       }
 
       return *get(name);
     }
 
-    static Logger &get_or_create(const StringSlice name, const LoggerConfig &config = {}) {
+    static Logger &get_or_make(const StringSlice name, const LoggerConfig &config = {}) {
       if (!get(name)) {
-        return create(name, config);
+        return make(name, config);
       }
 
       return *get(name);

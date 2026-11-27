@@ -3,7 +3,7 @@
 namespace Flock::Serial::JSON {
   // TODO: Better error-handling and error logs
 
-  Serializer Serializer::create(Flock::JSON::Object &json) {
+  Serializer Serializer::make(Flock::JSON::Object &json) {
     Serializer serializer{};
     serializer.objects_.push(&json);
     serializer.is_array_vec_.push(false);
@@ -12,10 +12,10 @@ namespace Flock::Serial::JSON {
 
   bool Serializer::begin_object(const String &key) {
     if (*is_array_vec_.last()) {
-      (*arrays_.last())->push(Flock::JSON::Value::create_object());
+      (*arrays_.last())->push(Flock::JSON::Value::make_object());
       objects_.push((*arrays_.last())->last()->as_object());
     } else {
-      (**objects_.last())[key] = Flock::JSON::Value::create_object();
+      (**objects_.last())[key] = Flock::JSON::Value::make_object();
       objects_.push((**objects_.last())[key].as_object());
     }
 
@@ -25,10 +25,10 @@ namespace Flock::Serial::JSON {
 
   bool Serializer::begin_array(const String &key, usize &) {
     if (*is_array_vec_.last()) {
-      (*arrays_.last())->push(Flock::JSON::Value::create_array());
+      (*arrays_.last())->push(Flock::JSON::Value::make_array());
       arrays_.push((*arrays_.last())->last()->as_array());
     } else {
-      (**objects_.last())[key] = Flock::JSON::Value::create_array();
+      (**objects_.last())[key] = Flock::JSON::Value::make_array();
       arrays_.push((**objects_.last())[key].as_array());
     }
 
@@ -65,59 +65,59 @@ namespace Flock::Serial::JSON {
   }
 
   bool Serializer::serialize(const String &key, i32 &value) {
-    return serialize_impl(key, Flock::JSON::Value::create_integer(value));
+    return serialize_impl(key, Flock::JSON::Value::make_int(value));
   }
 
   bool Serializer::serialize(const String &key, f32 &value) {
-    return serialize_impl(key, Flock::JSON::Value::create_floating(value));
+    return serialize_impl(key, Flock::JSON::Value::make_float(value));
   }
 
   bool Serializer::serialize(const String &key, String &value) {
-    return serialize_impl(key, Flock::JSON::Value::create_string(value));
+    return serialize_impl(key, Flock::JSON::Value::make_string(value));
   }
 
   bool Serializer::serialize(const String &key, Vector2f &value) {
     begin_object(key);
-    serialize("x", value.x);
-    serialize("y", value.y);
+    serialize(String("x"), value.x);
+    serialize(String("y"), value.y);
     end_object();
     return true;
   }
 
   bool Serializer::serialize(const String &key, Vector3f &value) {
     begin_object(key);
-    serialize("x", value.x);
-    serialize("y", value.y);
-    serialize("z", value.z);
+    serialize(String("x"), value.x);
+    serialize(String("y"), value.y);
+    serialize(String("z"), value.z);
     end_object();
     return true;
   }
 
   bool Serializer::serialize(const String &key, Vector4f &value) {
     begin_object(key);
-    serialize("x", value.x);
-    serialize("y", value.y);
-    serialize("z", value.z);
-    serialize("w", value.w);
+    serialize(String("x"), value.x);
+    serialize(String("y"), value.y);
+    serialize(String("z"), value.z);
+    serialize(String("w"), value.w);
     end_object();
     return true;
   }
 
   bool Serializer::serialize(const String &key, Color3u8 &value) {
     begin_object(key);
-    serialize("r", *(i32 *) &value.r);
-    serialize("g", *(i32 *) &value.g);
-    serialize("b", *(i32 *) &value.b);
+    serialize(String("r"), *(i32 *) &value.r);
+    serialize(String("g"), *(i32 *) &value.g);
+    serialize(String("b"), *(i32 *) &value.b);
     end_object();
     return true;
   }
 
   bool Serializer::serialize(const String &key, Color4u8 &value) {
     begin_object(key);
-    serialize("r", *(i32 *) &value.r);
-    serialize("g", *(i32 *) &value.g);
-    serialize("b", *(i32 *) &value.b);
-    serialize("a", *(i32 *) &value.a);
+    serialize(String("r"), *(i32 *) &value.r);
+    serialize(String("g"), *(i32 *) &value.g);
+    serialize(String("b"), *(i32 *) &value.b);
+    serialize(String("a"), *(i32 *) &value.a);
     end_object();
     return true;
   }
@@ -134,7 +134,7 @@ namespace Flock::Serial::JSON {
     return true;
   }
 
-  Deserializer Deserializer::create(const Flock::JSON::Object &json) {
+  Deserializer Deserializer::make(const Flock::JSON::Object &json) {
     Deserializer deserializer{};
     deserializer.root_ = json;
     deserializer.objects_.push(&deserializer.root_);
@@ -267,11 +267,11 @@ namespace Flock::Serial::JSON {
 
   bool Deserializer::serialize(const String &key, Vector2f &value) {
     begin_object(key);
-    if (!serialize("x", value.x)) {
+    if (!serialize(String("x"), value.x)) {
       return false;
     }
 
-    if (!serialize("y", value.y)) {
+    if (!serialize(String("y"), value.y)) {
       return false;
     }
 
@@ -281,15 +281,15 @@ namespace Flock::Serial::JSON {
 
   bool Deserializer::serialize(const String &key, Vector3f &value) {
     begin_object(key);
-    if (!serialize("x", value.x)) {
+    if (!serialize(String("x"), value.x)) {
       return false;
     }
 
-    if (!serialize("y", value.y)) {
+    if (!serialize(String("y"), value.y)) {
       return false;
     }
 
-    if (!serialize("z", value.z)) {
+    if (!serialize(String("z"), value.z)) {
       return false;
     }
 
@@ -299,19 +299,19 @@ namespace Flock::Serial::JSON {
 
   bool Deserializer::serialize(const String &key, Vector4f &value) {
     begin_object(key);
-    if (!serialize("x", value.x)) {
+    if (!serialize(String("x"), value.x)) {
       return false;
     }
 
-    if (!serialize("y", value.y)) {
+    if (!serialize(String("y"), value.y)) {
       return false;
     }
 
-    if (!serialize("z", value.z)) {
+    if (!serialize(String("z"), value.z)) {
       return false;
     }
 
-    if (!serialize("w", value.w)) {
+    if (!serialize(String("w"), value.w)) {
       return false;
     }
 
@@ -321,15 +321,15 @@ namespace Flock::Serial::JSON {
 
   bool Deserializer::serialize(const String &key, Color3u8 &value) {
     begin_object(key);
-    if (!serialize("r", *(i32 *) &value.r)) {
+    if (!serialize(String("r"), *(i32 *) &value.r)) {
       return false;
     }
 
-    if (!serialize("g", *(i32 *) &value.g)) {
+    if (!serialize(String("g"), *(i32 *) &value.g)) {
       return false;
     }
 
-    if (!serialize("b", *(i32 *) &value.b)) {
+    if (!serialize(String("b"), *(i32 *) &value.b)) {
       return false;
     }
 
@@ -339,19 +339,19 @@ namespace Flock::Serial::JSON {
 
   bool Deserializer::serialize(const String &key, Color4u8 &value) {
     begin_object(key);
-    if (!serialize("r", *(i32 *) &value.r)) {
+    if (!serialize(String("r"), *(i32 *) &value.r)) {
       return false;
     }
 
-    if (!serialize("g", *(i32 *) &value.g)) {
+    if (!serialize(String("g"), *(i32 *) &value.g)) {
       return false;
     }
 
-    if (!serialize("b", *(i32 *) &value.b)) {
+    if (!serialize(String("b"), *(i32 *) &value.b)) {
       return false;
     }
 
-    if (!serialize("a", *(i32 *) &value.a)) {
+    if (!serialize(String("a"), *(i32 *) &value.a)) {
       return false;
     }
 

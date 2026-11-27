@@ -14,7 +14,7 @@ namespace Flock {
 
   public:
     template<typename U>
-    static OwnedRef from_value(const U &value) {
+    static OwnedRef make(const U &value) {
       static_assert(std::is_same_v<T, U> || std::is_base_of_v<T, U>, "U must be the same as or derive from T");
 
       OwnedRef ref{};
@@ -25,17 +25,16 @@ namespace Flock {
       return ref;
     }
 
-    static OwnedRef from_value(T &&value) {
+    static OwnedRef make(T &&value) {
       OwnedRef ref{};
       ref.allocator_ = Allocator::get_global();
       void *mem      = alloc(ref.allocator_, sizeof(T), alignof(T));
       ASSERT(mem, "Allocation failed");
       ref.ptr_ = new(mem) T(std::move(value));
-
       return ref;
     }
 
-    static OwnedRef from_ptr(T *ptr, Allocator *allocator = nullptr) {
+    static OwnedRef capture(T *ptr, Allocator *allocator = nullptr) {
       ASSERT(ptr, "Invalid pointer");
       OwnedRef ref{};
       ref.allocator_ = allocator;
@@ -128,7 +127,7 @@ namespace Flock {
 
   public:
     template<typename U>
-    static SharedRef from_value(const U &value) {
+    static SharedRef make(const U &value) {
       static_assert(std::is_same_v<T, U> || std::is_base_of_v<T, U>, "U must be the same as or derive from T");
 
       SharedRef ref{};
@@ -136,23 +135,19 @@ namespace Flock {
       void *mem      = alloc(ref.allocator_, sizeof(U), alignof(U));
       ASSERT(mem, "Allocation failed");
       ref.ptr_ = new(mem) U(value);
-
-      printf("ALLOC\n");
       return ref;
     }
 
-    static SharedRef from_value(T &&value) {
+    static SharedRef make(T &&value) {
       SharedRef ref{};
       ref.allocator_ = Allocator::get_global();
       void *mem      = alloc(ref.allocator_, sizeof(T), alignof(T));
       ASSERT(mem, "Allocation failed");
       ref.ptr_ = new(mem) T(std::move(value));
-
-      printf("ALLOC\n");
       return ref;
     }
 
-    static SharedRef from_ptr(T *ptr, Allocator *allocator = nullptr) {
+    static SharedRef capture(T *ptr, Allocator *allocator = nullptr) {
       ASSERT(ptr, "Invalid pointer");
       SharedRef ref{};
       ref.allocator_ = allocator;
@@ -168,7 +163,6 @@ namespace Flock {
       allocator_ = other.allocator_;
 
       ++ref_counts_[ptr_];
-      printf("COPY, COUNT: %zu\n", ref_counts_[ptr_]);
     };
 
     SharedRef(SharedRef &&other) noexcept {
@@ -176,8 +170,6 @@ namespace Flock {
       allocator_       = other.allocator_;
       other.ptr_       = nullptr;
       other.allocator_ = nullptr;
-
-      printf("MOVE\n");
     }
 
     SharedRef &operator=(const SharedRef &other) {

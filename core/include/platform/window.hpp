@@ -30,9 +30,9 @@ namespace Flock {
   };
 
   struct FLK_API WindowConfig {
-    String name   = String::from_c_str("Flock");
-    u16    width  = 640;
-    u16    height = 480;
+    String name   = String("Flock");
+    u16    width  = 960;
+    u16    height = 640;
   };
 
   enum class WindowSystem { Win32, Metal, Wayland, Xlib };

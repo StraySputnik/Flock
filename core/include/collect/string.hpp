@@ -22,8 +22,8 @@ namespace Flock {
     usize       len_ = 0;
 
   public:
-    static StringSlice create(const char *ptr, usize len);
-    static StringSlice from_c_str(const char *c_str);
+    StringSlice(const char *ptr, usize len);
+    StringSlice(const char *c_str);
 
     usize len() const;
     bool  is_empty() const;
@@ -64,14 +64,14 @@ namespace Flock {
         }
 
         if (len > 1) {
-          parts.push(create(ptr, len - 1));
+          parts.push({ptr, len - 1});
         }
 
         ptr += len;
         len = 0;
       }
 
-      parts.push(create(ptr, len));
+      parts.push({ptr, len});
       return parts;
     }
 
@@ -86,12 +86,9 @@ namespace Flock {
     Vec<char> chars_ = {};
 
   public:
-    static String empty();
-    static String with_capacity(usize capacity);
-    static String from_c_str(const char *c_str);
-
-    String() = default;
-    String(const char *c_str);
+    String();
+    explicit String(usize capacity);
+    explicit String(const char *c_str);
 
     void release();
 
@@ -188,8 +185,8 @@ namespace Flock {
 
     operator StringSlice() const;
 
-    char *                    begin();
-    char *                    end();
+    char *      begin();
+    char *      end();
     const char *begin() const;
     const char *end() const;
 

@@ -18,9 +18,8 @@ namespace Flock {
     Vec<OwnedRef<Event>> events_       = {};
 
   public:
-    static Maybe<SDLWindow> create(WindowConfig config);
+    static Maybe<SDLWindow> make(WindowConfig config);
 
-    SDLWindow()                  = default;
     SDLWindow(const SDLWindow &) = delete;
     SDLWindow(SDLWindow &&other) noexcept;
     SDLWindow &operator=(const SDLWindow &) = delete;
@@ -39,5 +38,8 @@ namespace Flock {
     WindowID     id() const override;
     bool         should_close() const override;
     NativeWindow native_window() const override;
+
+  private:
+    SDLWindow() = default;
   };
 }

@@ -30,10 +30,8 @@ namespace Flock::Time {
       case DECEMBER:
         return 31;
       default:
-        PANIC;
+        PANIC();
     }
-
-    UNREACHABLE;
   }
 
   bool is_leap_year(const i32 year) {

@@ -3,11 +3,6 @@
 #include "ecs/world.hpp"
 
 namespace Flock::ECS {
-  Schedule Schedule::create() {
-    Schedule schedule{};
-    return schedule;
-  }
-
   Schedule &Schedule::add_system(Stage stage, WorldSysFunc system) {
     const WorldSystem sys{
       .func     = system,

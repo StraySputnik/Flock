@@ -1,7 +1,5 @@
 #pragma once
 
-#include <cstring>
-
 #include "common.hpp"
 #include "collect/hash_map.hpp"
 #include "collect/string.hpp"
@@ -40,19 +38,17 @@ namespace Flock::JSON {
     Type type_ = Type::Null;
 
   public:
-    static Value create_null();
-    static Value create_integer(i64 value = 0);
-    static Value create_floating(f64 value = 0.0);
-    static Value create_boolean(bool value = false);
-    static Value create_string(const String &value = "");
-    static Value create_array(const Array &value = {});
-    static Value create_object(const Object &value = {});
+    static Value make_null();
+    static Value make_int(i64 value = 0);
+    static Value make_float(f64 value = 0.0);
+    static Value make_bool(bool value = false);
+    static Value make_string(const String &value = String(""));
+    static Value make_array(const Array &value = {});
+    static Value make_object(const Object &value = {});
 
     Value() = default;
-
     Value(const Value &other);
     Value &operator=(const Value &other);
-
     ~Value();
 
     Type type() const;

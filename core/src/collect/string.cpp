@@ -45,18 +45,14 @@ namespace Flock {
     return ch;
   }
 
-  StringSlice StringSlice::create(const char *ptr, const usize len) {
-    StringSlice slice{};
-    slice.ptr_ = ptr;
-    slice.len_ = len;
-    return slice;
+  StringSlice::StringSlice(const char *ptr, const usize len) {
+    ptr_ = ptr;
+    len_ = len;
   }
 
-  StringSlice StringSlice::from_c_str(const char *c_str) {
-    StringSlice slice{};
-    slice.ptr_ = c_str;
-    slice.len_ = strlen(c_str);
-    return slice;
+  StringSlice::StringSlice(const char *c_str) {
+    ptr_ = c_str;
+    len_ = strlen(c_str);
   }
 
   usize StringSlice::len() const {
@@ -86,7 +82,7 @@ namespace Flock {
   }
 
   bool StringSlice::starts_with(const char *c_str) const {
-    return starts_with(from_c_str(c_str));
+    return starts_with(StringSlice(c_str));
   }
 
   bool StringSlice::ends_with(const StringSlice &str) const {
@@ -108,9 +104,8 @@ namespace Flock {
   }
 
   bool StringSlice::ends_with(const char *c_str) const {
-    return ends_with(from_c_str(c_str));
+    return ends_with(StringSlice(c_str));
   }
-
 
   const char *StringSlice::get(const usize idx) const {
     if (idx >= len_) {
@@ -134,7 +129,7 @@ namespace Flock {
   }
 
   String StringSlice::to_string() const {
-    auto str = String::with_capacity(len_);
+    auto str = String(len_);
     for (const auto c: *this) {
       str.push(c);
     }
@@ -273,28 +268,19 @@ namespace Flock {
     return val;
   }
 
-  String String::empty() {
-    String string{};
-    string.chars_ = Vec<char>::with_capacity(1);
-    string.chars_.push('\0');
-    return string;
+  String::String() {
+    chars_ = Vec<char>(1);
+    chars_.push('\0');
   }
 
-  String String::with_capacity(const usize capacity) {
-    String string{};
-    string.chars_ = Vec<char>::with_capacity(capacity + 1);
-    string.chars_.push('\0');
-    return string;
-  }
-
-  String String::from_c_str(const char *c_str) {
-    return String{c_str};
+  String::String(const usize capacity) {
+    chars_ = Vec<char>(capacity + 1);
+    chars_.push('\0');
   }
 
   String::String(const char *c_str) {
     const usize len = strlen(c_str);
-    chars_          = Vec<char>::with_capacity(len + 1);
-
+    chars_          = Vec<char>(len + 1);
     for (usize i = 0; i < len; i++) {
       chars_.push(c_str[i]);
     }
@@ -444,7 +430,7 @@ namespace Flock {
   }
 
   void String::push_str(const char *c_str) {
-    return push_str(StringSlice::create(c_str, strlen(c_str)));
+    return push_str(StringSlice(c_str, strlen(c_str)));
   }
 
   void String::insert(const usize idx, const char ch) {
@@ -470,7 +456,7 @@ namespace Flock {
   }
 
   void String::insert_str(const usize idx, const char *c_str) {
-    return insert_str(idx, StringSlice::create(c_str, strlen(c_str)));
+    return insert_str(idx, StringSlice(c_str, strlen(c_str)));
   }
 
   Maybe<char> String::pop() {
@@ -577,9 +563,8 @@ namespace Flock {
 
   Pair<StringSlice, StringSlice> String::split_at(const usize at) const {
     ASSERT(at <= len(), "Out of bounds access");
-    const StringSlice first  = StringSlice::create(chars_.ptr(), at);
-    const StringSlice second = StringSlice::create(chars_.ptr() + at, len() - at);
-
+    const auto first  = StringSlice(chars_.ptr(), at);
+    const auto second = StringSlice(chars_.ptr() + at, len() - at);
     return {.first = first, .second = second};
   }
 
@@ -607,7 +592,7 @@ namespace Flock {
       return {};
     }
 
-    return StringSlice::create(chars_.ptr() + begin, len);
+    return StringSlice(chars_.ptr() + begin, len);
   }
 
   Maybe<usize> String::findn(const char c, usize n) const {
@@ -685,19 +670,19 @@ namespace Flock {
   }
 
   Maybe<usize> String::rfindn(const char *c_str, usize n) const {
-    return rfindn(StringSlice::from_c_str(c_str), n);
+    return rfindn(StringSlice(c_str), n);
   }
 
   Maybe<usize> String::findn(const char *c_str, usize n) const {
-    return findn(StringSlice::from_c_str(c_str), n);
+    return findn(StringSlice(c_str), n);
   }
 
   Maybe<usize> String::find(const char *c_str) const {
-    return find(StringSlice::from_c_str(c_str));
+    return find(StringSlice(c_str));
   }
 
   Maybe<usize> String::rfind(const char *c_str) const {
-    return rfind(StringSlice::from_c_str(c_str));
+    return rfind(StringSlice(c_str));
   }
 
   void String::replacen(const char c, const char replace, const usize n) {
@@ -731,12 +716,12 @@ namespace Flock {
   }
 
   StringSlice String::as_slice() const {
-    return StringSlice::create(chars_.ptr(), len());
+    return StringSlice(chars_.ptr(), len());
   }
 
   StringSlice String::get(const usize first, const usize length) const {
     ASSERT(first + length <= len(), "Out of bounds access");
-    return StringSlice::create(chars_.ptr() + first, length);
+    return StringSlice(chars_.ptr() + first, length);
   }
 
   bool String::operator==(const String &other) const {
@@ -767,14 +752,14 @@ namespace Flock {
   }
 
   String String::operator+(const StringSlice &other) const {
-    String string = with_capacity(len() + other.len());
+    String string(len() + other.len());
     string.push_str(*this);
     string.push_str(other);
     return string;
   }
 
   String String::operator+(const char *other) const {
-    return *this + StringSlice::from_c_str(other);
+    return *this + StringSlice(other);
   }
 
   String::operator StringSlice() const {
@@ -847,26 +832,26 @@ namespace Flock {
   String to_string(i32 value) {
     char buf[11] = {};
     snprintf(buf, 11, "%i", int(value));
-    return String::from_c_str(buf);
+    return String(buf);
   }
 
   String to_string(f32 value) {
     char buf[17] = {};
     snprintf(buf, 17, "%.9g", value);
     ensure_decimal(buf, sizeof(buf));
-    return String::from_c_str(buf);
+    return String(buf);
   }
 
   String to_string(i64 value) {
     char buf[20] = {};
     snprintf(buf, 20, "%lli", (long long) (value));
-    return String::from_c_str(buf);
+    return String(buf);
   }
 
   String to_string(f64 value) {
     char buf[26] = {};
     snprintf(buf, 26, "%.17g", value);
     ensure_decimal(buf, sizeof(buf));
-    return String::from_c_str(buf);
+    return String(buf);
   }
 }

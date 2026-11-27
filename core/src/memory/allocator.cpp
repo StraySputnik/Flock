@@ -99,7 +99,7 @@ namespace Flock {
     return allocator->release(ptr, size);
   }
 
-  Maybe<BumpAllocator> BumpAllocator::create(const usize size) {
+  Maybe<BumpAllocator> BumpAllocator::make(const usize size) {
     void *allocation = Flock::alloc(get_global(), size);
     if (!allocation) {
       return {};
@@ -128,7 +128,9 @@ namespace Flock {
       return *this;
     }
 
-    clear();
+    if (ptr_) {
+      sys_release(ptr_);
+    }
 
     ptr_    = other.ptr_;
     size_   = other.size_;
@@ -142,12 +144,15 @@ namespace Flock {
   }
 
   BumpAllocator::~BumpAllocator() {
-    BumpAllocator::clear();
+    if (ptr_) {
+      sys_release(ptr_);
+    }
+    if (get_global() == this) {
+      pop_global();
+    }
   }
 
   void *BumpAllocator::alloc(usize size, usize align) {
-    ASSERT(ptr_, "Operation on an uninitialized object");
-
     usize allocation_offset = align - (usize) (ptr_ + offset_) % align;
     allocation_offset       = allocation_offset == align ? 0 : allocation_offset;
 
@@ -162,8 +167,6 @@ namespace Flock {
   }
 
   void *BumpAllocator::realloc(void *src, usize src_size, usize dest_size, usize align) {
-    ASSERT(ptr_, "Operation on an uninitialized object");
-
     void *dest = alloc(dest_size, align);
     if (!dest) {
       return nullptr;
@@ -176,21 +179,10 @@ namespace Flock {
   }
 
   void BumpAllocator::release(void *, usize) {
-    ASSERT(ptr_, "Operation on an uninitialized object");
     // No-op
   }
 
-  void BumpAllocator::clear() {
-    if (ptr_) {
-      sys_release(ptr_);
-    }
-
-    if (get_global() == this) {
-      pop_global();
-    }
-
-    ptr_    = nullptr;
-    size_   = 0;
+  void BumpAllocator::reset() {
     offset_ = 0;
   }
 

@@ -63,8 +63,6 @@ namespace Flock::ECS {
     HashMap<Stage, Vec<WorldSystem>> mut_world_systems_ = {};
 
   public:
-    static Schedule create();
-
     template<typename T>
     Schedule &add_system(Stage stage, SysFunc system) {
       const System sys{

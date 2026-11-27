@@ -19,6 +19,7 @@ namespace Flock::Math {
       for (u8 i = 0; i < 4; i++) {
         mat.get(i, i) = 1;
       }
+
       return mat;
     }
 
@@ -98,15 +99,14 @@ namespace Flock::Math {
       return m;
     }
 
-    static Matrix4 from_array(T array[16]) {
-      Matrix4 mat{};
+    Matrix4() = default;
+
+    explicit Matrix4(T array[16]) {
       for (u8 col = 0; col < 4; col++) {
         for (u8 row = 0; row < 4; row++) {
-          mat.m[col][row] = array[col * 4 + row];
+          m[col][row] = array[col * 4 + row];
         }
       }
-
-      return mat;
     }
 
     T &get(u8 row, u8 col) {

@@ -26,17 +26,13 @@ namespace Flock::Asset {
     HashMap<AssetType, Allocator *> asset_allocators_ = {};
 
   public:
-    static Maybe<Loader> create(const char *asset_directory);
-    static Maybe<Loader> create(const Filepath &asset_directory);
-
-    Loader() = default;
+    static Maybe<Loader> make(const char *asset_directory);
+    static Maybe<Loader> make(const Filepath &asset_directory);
 
     Loader(const Loader &) = delete;
     Loader(Loader &&other) noexcept;
-
     Loader &operator=(const Loader &) = delete;
     Loader &operator=(Loader &&other) noexcept;
-
     ~Loader();
 
     void release();
@@ -70,7 +66,7 @@ namespace Flock::Asset {
         .data = data_ptr,
       };
 
-      Handle<T> handle   = get<T>(asset_path.to_string().c_str());
+      Handle<T> handle(asset_path.to_string().c_str());
       assets_[handle.id] = asset;
       return handle;
     }
@@ -160,8 +156,10 @@ namespace Flock::Asset {
         static_assert(false);
       }
 
-      UNREACHABLE;
+      UNREACHABLE();
     }
+
+    Loader() = default;
   };
 }
 

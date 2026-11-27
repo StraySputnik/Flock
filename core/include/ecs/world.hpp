@@ -6,12 +6,10 @@
 
 namespace Flock::ECS {
   class FLK_API World {
-    Registry registry_ = Registry::create();
-    Schedule schedule_ = Schedule::create();
+    Registry registry_ = {};
+    Schedule schedule_ = {};
 
   public:
-    static World create();
-
     template<typename... Args>
     void register_comps() {
       (registry_.register_comp<Args>(), ...);
@@ -47,9 +45,9 @@ namespace Flock::ECS {
       registry_.remove_resource<T>();
     }
 
-    Entity              spawn();
-    void                despawn(Entity entity);
-    usize entity_count() const;
+    Entity spawn();
+    void   despawn(Entity entity);
+    usize  entity_count() const;
 
     template<typename... Args>
     Entity spawn() {

@@ -203,11 +203,8 @@ namespace Flock::Graphics::WebGPU {
 
   struct FLK_API VertexLayout {
     Vec<VertexAttribute> attributes = {};
-
-    static VertexLayout begin();
-
-    VertexLayout &push(usize shader_location, VertexFormat format);
-    usize         stride() const;
+    VertexLayout &       push(usize shader_location, VertexFormat format);
+    usize                stride() const;
   };
 
   struct FLK_API UniformEntry {
@@ -235,8 +232,6 @@ namespace Flock::Graphics::WebGPU {
     Vec<Texture2DEntry> textures_2d = {};
     Vec<SamplerEntry>   samplers    = {};
 
-    static BindGroupLayout begin();
-
     BindGroupLayout &uniform(usize slot, usize size);
     BindGroupLayout &vs_uniform(usize slot, usize size);
     BindGroupLayout &fs_uniform(usize slot, usize size);
@@ -249,9 +244,10 @@ namespace Flock::Graphics::WebGPU {
     BindGroupLayout &vs_sampler(usize slot);
     BindGroupLayout &fs_sampler(usize slot);
 
-    bool  has_uniform(usize slot) const;
-    bool  has_texture_2d(usize slot) const;
-    bool  has_sampler(usize slot) const;
+    bool has_uniform(usize slot) const;
+    bool has_texture_2d(usize slot) const;
+    bool has_sampler(usize slot) const;
+
     void *into_webgpu() const;
   };
 
@@ -269,28 +265,28 @@ namespace Flock::Graphics::WebGPU {
     SurfaceConfig       config_         = {};
 
   public:
-    static Maybe<Surface> create(const Window &window, SurfaceConfig config);
+    static Maybe<Surface> make(const Window &window, SurfaceConfig config);
 
-    Surface()                     = default;
     Surface(const Surface &other) = delete;
     Surface(Surface &&other) noexcept;
     Surface &operator=(const Surface &other) = delete;
     Surface &operator=(Surface &&other) noexcept;
     ~Surface();
 
-    void          release();
-    bool          is_valid() const;
-    void *        get_webgpu_ptr() const;
-    TextureFormat get_color_format() const;
+    void *        ptr() const;
+    TextureFormat color_format() const;
 
     void configure(SurfaceConfig config);
     void present() const;
+
+  private:
+    Surface() = default;
   };
 
   struct FLK_API RenderPipelineConfig {
-    String            wgsl_source       = "";
-    String            vs_entry          = "vs_main";
-    String            fs_entry          = "fs_main";
+    String            wgsl_source       = {};
+    String            vs_entry          = String("vs_main");
+    String            fs_entry          = String("fs_main");
     VertexLayout      vertex_layout     = {};
     BindGroupLayout   bind_group0       = {};
     BindGroupLayout   bind_group1       = {};
@@ -315,16 +311,16 @@ namespace Flock::Graphics::WebGPU {
   public:
     static Maybe<RenderPipeline> compile(RenderPipelineConfig config);
 
-    RenderPipeline()                            = default;
     RenderPipeline(const RenderPipeline &other) = delete;
     RenderPipeline(RenderPipeline &&other) noexcept;
     RenderPipeline &operator=(const RenderPipeline &other) = delete;
     RenderPipeline &operator=(RenderPipeline &&other) noexcept;
     ~RenderPipeline();
 
-    void  release();
-    bool  is_valid() const;
-    void *get_webgpu_ptr() const;
+    void *ptr() const;
+
+  private:
+    RenderPipeline() = default;
   };
 
   struct FLK_API BufferConfig {
@@ -341,18 +337,15 @@ namespace Flock::Graphics::WebGPU {
     BufferConfig config_;
 
   public:
-    static Maybe<Buffer> create(BufferConfig config);
+    static Maybe<Buffer> make(BufferConfig config);
 
-    Buffer()                    = default;
     Buffer(const Buffer &other) = delete;
     Buffer(Buffer &&other) noexcept;
     Buffer &operator=(const Buffer &other) = delete;
     Buffer &operator=(Buffer &&other) noexcept;
     ~Buffer();
 
-    void  release();
-    bool  is_valid() const;
-    void *get_webgpu_ptr() const;
+    void *ptr() const;
     usize size() const;
 
     bool is_writable() const;
@@ -361,6 +354,9 @@ namespace Flock::Graphics::WebGPU {
     bool is_index() const;
     bool is_uniform() const;
     void write(const void *data, usize size, usize offset = 0) const;
+
+  private:
+    Buffer() = default;
   };
 
   struct FLK_API Texture2DConfig {
@@ -392,26 +388,26 @@ namespace Flock::Graphics::WebGPU {
     Texture2DConfig config_              = {};
 
   public:
-    static Maybe<Texture2D> get_target_texture(const Surface &surface);
-    static Maybe<Texture2D> create(Texture2DConfig config);
+    static Maybe<Texture2D> target(const Surface &surface);
+    static Maybe<Texture2D> make(Texture2DConfig config);
 
-    Texture2D()                       = default;
     Texture2D(const Texture2D &other) = delete;
     Texture2D(Texture2D &&other) noexcept;
     Texture2D &operator=(const Texture2D &other) = delete;
     Texture2D &operator=(Texture2D &&other) noexcept;
     ~Texture2D();
 
-    void  release();
-    bool  is_valid() const;
-    void *get_webgpu_ptr() const;
-    void *get_webgpu_view_ptr() const;
+    void *ptr() const;
+    void *view() const;
 
     u32  width() const;
     u32  height() const;
     u8   format_size() const;
     u8   mip_level_count() const;
     void write(const void *data, Texture2DWriteConfig config) const;
+
+  private:
+    Texture2D() = default;
   };
 
   struct FLK_API SamplerConfig {
@@ -428,40 +424,41 @@ namespace Flock::Graphics::WebGPU {
     void *webgpu_sampler_ = nullptr;
 
   public:
-    static Maybe<Sampler> create(SamplerConfig config);
+    static Maybe<Sampler> make(SamplerConfig config);
 
-    Sampler()                     = default;
     Sampler(const Sampler &other) = delete;
     Sampler(Sampler &&other) noexcept;
     Sampler &operator=(const Sampler &other) = delete;
     Sampler &operator=(Sampler &&other) noexcept;
     ~Sampler();
 
-    void  release();
-    bool  is_valid() const;
-    void *get_webgpu_ptr() const;
+    void *ptr() const;
+
+  private:
+    Sampler() = default;
   };
 
   struct FLK_API RenderViewConfig {
-    bool          depth_enabled             = true;
+    bool          depth_enabled     = true;
     TextureFormat depth_format      = TextureFormat::Depth24;
     u8            multisample_count = 1;
   };
 
   class FLK_API RenderView {
-    Texture2D target_ = {};
-    Texture2D depth_  = {};
-    Texture2D msaa_   = {};
+    Texture2D        target_;
+    Maybe<Texture2D> depth_ = {};
+    Maybe<Texture2D> msaa_  = {};
 
   public:
     static Maybe<RenderView> from_surface(const Surface &surface, RenderViewConfig config);
 
-    void release();
-    bool is_valid() const;
+    const Texture2D &target() const;
+    const Texture2D *depth() const;
+    const Texture2D *msaa() const;
 
-    void *get_webgpu_target_ptr() const;
-    void *get_webgpu_depth_ptr() const;
-    void *get_webgpu_msaa_ptr() const;
+  private:
+    explicit RenderView(Texture2D &&target) : target_(std::move(target)) {
+    };
   };
 
   struct FLK_API BufferUniform {
@@ -510,15 +507,11 @@ namespace Flock::Graphics::WebGPU {
   public:
     static Maybe<RenderPass> begin(const RenderView &view, RenderPassConfig config);
 
-    RenderPass()                        = default;
     RenderPass(const RenderPass &other) = delete;
     RenderPass(RenderPass &&other) noexcept;
     RenderPass &operator=(const RenderPass &other) = delete;
     RenderPass &operator=(RenderPass &&other) noexcept;
     ~RenderPass();
-
-    void release();
-    bool is_valid() const;
 
     RenderPass &set_pipeline(const RenderPipeline &pipeline);
     RenderPass &set_vertex_buffer(usize slot, const Buffer &buffer);
@@ -527,5 +520,8 @@ namespace Flock::Graphics::WebGPU {
     RenderPass &draw(usize vertex_count, usize first_vertex = 0);
     RenderPass &draw_indexed(usize idx_count, usize first_idx = 0);
     void        submit() const;
+
+  private:
+    RenderPass() = default;
   };
 }

@@ -1,51 +1,53 @@
 #include "json/json.hpp"
 
+#include <cstring>
+
 #include "debug/log.hpp"
 
 namespace Flock::JSON {
   // I know how bad all of this is, but here's the thing... I don't care
   // TODO: Better error logs with line and column numbers
 
-  Value Value::create_null() {
+  Value Value::make_null() {
     return {};
   }
 
-  Value Value::create_integer(i64 value) {
+  Value Value::make_int(i64 value) {
     Value val{};
     val.type_    = Type::Integer;
     val.integer_ = value;
     return val;
   }
 
-  Value Value::create_floating(f64 value) {
+  Value Value::make_float(f64 value) {
     Value val{};
     val.type_     = Type::Floating;
     val.floating_ = value;
     return val;
   }
 
-  Value Value::create_boolean(bool value) {
+  Value Value::make_bool(bool value) {
     Value val{};
     val.type_    = Type::Boolean;
     val.boolean_ = value;
     return val;
   }
 
-  Value Value::create_string(const String &value) {
+  Value Value::make_string(const String &value) {
     Value val{};
     val.type_   = Type::String;
     val.string_ = value;
     return val;
   }
 
-  Value Value::create_array(const Array &value) {
+  Value Value::make_array(const Array &value) {
     Value val{};
     val.type_  = Type::Array;
     val.array_ = value;
     return val;
   }
 
-  Value Value::create_object(const Object &value) {
+  Value Value::make_object(const Object &value) {
     Value val{};
     val.type_   = Type::Object;
     val.object_ = value;
@@ -339,7 +341,7 @@ namespace Flock::JSON {
       if (c == '"' && string && !escape) {
         string = false;
         tokens.push(Token{.string = str, .type = TokenType::String});
-        str = String::empty();
+        str.clear();
         continue;
       }
 
@@ -413,31 +415,31 @@ namespace Flock::JSON {
           tokens.push(Token{.string = str, .type = TokenType::Identifier});
         }
 
-        str = String::empty();
+        str.clear();
       }
 
       if (c == '{') {
-        tokens.push(Token{.string = "{", .type = TokenType::OpenBrace});
+        tokens.push(Token{.string = String("{"), .type = TokenType::OpenBrace});
         continue;
       }
       if (c == '}') {
-        tokens.push(Token{.string = "}", .type = TokenType::CloseBrace});
+        tokens.push(Token{.string = String("}"), .type = TokenType::CloseBrace});
         continue;
       }
       if (c == '[') {
-        tokens.push(Token{.string = "[", .type = TokenType::OpenBracket});
+        tokens.push(Token{.string = String("["), .type = TokenType::OpenBracket});
         continue;
       }
       if (c == ']') {
-        tokens.push(Token{.string = "]", .type = TokenType::CloseBracket});
+        tokens.push(Token{.string = String("]"), .type = TokenType::CloseBracket});
         continue;
       }
       if (c == ',') {
-        tokens.push(Token{.string = ",", .type = TokenType::Comma});
+        tokens.push(Token{.string = String(","), .type = TokenType::Comma});
         continue;
       }
       if (c == ':') {
-        tokens.push(Token{.string = ":", .type = TokenType::Colon});
+        tokens.push(Token{.string = String(":"), .type = TokenType::Colon});
         continue;
       }
 
@@ -454,31 +456,31 @@ namespace Flock::JSON {
     usize       i              = idx;
     const auto &[string, type] = tokens[i];
     if (type == TokenType::String) {
-      value = Value::create_string(tokens[i].string);
+      value = Value::make_string(tokens[i].string);
       i++;
       return i;
     }
 
     if (type == TokenType::Integer) {
-      value = Value::create_integer(*tokens[i].string.to_i64());
+      value = Value::make_int(*tokens[i].string.to_i64());
       i++;
       return i;
     }
 
     if (type == TokenType::Floating) {
-      value = Value::create_floating(*tokens[i].string.to_f64());
+      value = Value::make_float(*tokens[i].string.to_f64());
       i++;
       return i;
     }
 
     if (type == TokenType::Boolean) {
-      value = Value::create_boolean(*tokens[i].string.to_bool());
+      value = Value::make_bool(*tokens[i].string.to_bool());
       i++;
       return i;
     }
 
     if (type == TokenType::Null) {
-      value = Value::create_null();
+      value = Value::make_null();
       i++;
       return i;
     }
@@ -491,7 +493,7 @@ namespace Flock::JSON {
       }
 
       i     = *maybe;
-      value = Value::create_object(obj);
+      value = Value::make_object(obj);
     }
 
     if (type == TokenType::OpenBracket) {
@@ -502,7 +504,7 @@ namespace Flock::JSON {
       }
 
       i     = *maybe;
-      value = Value::create_array(array);
+      value = Value::make_array(array);
     }
 
     return i;
@@ -603,7 +605,7 @@ namespace Flock::JSON {
   }
 
   static Maybe<Value> parse_tokens(const Vec<Token> &tokens) {
-    Value value = Value::create_object();
+    Value value = Value::make_object();
 
     const Maybe maybe = parse_object(0, tokens, *value.as_object());
     if (!maybe) {
@@ -619,9 +621,9 @@ namespace Flock::JSON {
   static String value_to_string(const Value &value, u32 indent) {
     switch (value.type()) {
       case Type::Null:
-        return "null";
+        return String("null");
       case Type::Boolean:
-        return *value.as_boolean() ? "true" : "false";
+        return *value.as_boolean() ? String("true") : String("false");
       case Type::Integer:
         return Flock::to_string(*value.as_integer());
       case Type::Floating:
@@ -637,12 +639,12 @@ namespace Flock::JSON {
       case Type::Object:
         return object_to_string(*value.as_object(), indent);
       default:
-        return "";
+        return String{};
     }
   }
 
   String array_to_string(const Array &array, u32 indent) {
-    String str = "[\n";
+    String str("[\n");
 
     for (const auto &val: array) {
       for (usize i = 0; i < indent + 2; i++) {
@@ -667,7 +669,7 @@ namespace Flock::JSON {
   }
 
   String object_to_string(const Object &obj, u32 indent) {
-    String str = "{\n";
+    String str("{\n");
 
     for (const auto &[key, val]: obj) {
       for (usize i = 0; i < indent + 2; i++) {

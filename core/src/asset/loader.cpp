@@ -12,14 +12,14 @@
 #include "serial/json/json_serial.hpp"
 
 namespace Flock::Asset {
-  Maybe<Loader> Loader::create(const char *asset_directory) {
-    return create(Filepath::from_c_str(asset_directory));
+  Maybe<Loader> Loader::make(const char *asset_directory) {
+    return make(Filepath(asset_directory));
   }
 
-  Maybe<Loader> Loader::create(const Filepath &asset_directory) {
+  Maybe<Loader> Loader::make(const Filepath &asset_directory) {
     if (!FileSystem::Directory::exists(asset_directory)) {
       LOG_INF("Directory %s does not exist, creating directory", asset_directory.to_string().c_str());
-      if (!FileSystem::Directory::create(asset_directory)) {
+      if (!FileSystem::Directory::make(asset_directory)) {
         LOG_ERR("Failed to create asset directory %s", asset_directory.to_string().c_str());
         return {};
       }
@@ -80,13 +80,13 @@ namespace Flock::Asset {
   void Loader::release() {
     for (const auto &[id, asset]: assets_) {
       if (asset.type == AssetType::Image) {
-        unload<Image>({.id = id});
+        unload<Image>(Handle<Image>(id));
       } else if (asset.type == AssetType::Mesh) {
-        unload<Mesh>({.id = id});
+        unload<Mesh>(Handle<Mesh>(id));
       } else if (asset.type == AssetType::Shader) {
-        unload<Shader>({.id = id});
+        unload<Shader>(Handle<Shader>(id));
       } else if (asset.type == AssetType::Material) {
-        unload<Material>({.id = id});
+        unload<Material>(Handle<Material>(id));
       } else {
         ASSERT(false, "Unknown asset type");
       }
@@ -152,9 +152,9 @@ namespace Flock::Asset {
         v = scene.attrib.texcoords.ptr[2 * tex_coord_index + 1];
       }
 
-      result.vertices.push(Vector3f::xyz(x, y, z));
-      result.normals.push(Vector3f::xyz(nx, ny, nz));
-      result.tex_coords.push(Vector2f::xy(u, v));
+      result.vertices.push(Vector3f(x, y, z));
+      result.normals.push(Vector3f(nx, ny, nz));
+      result.tex_coords.push(Vector2f(u, v));
       result.indices.push(i);
     }
 
@@ -221,14 +221,9 @@ namespace Flock::Asset {
       return {};
     }
 
-    Maybe<String> string = file->to_string();
-    if (!string) {
-      LOG_ERR("Failed to load shader %s: Failed to allocate memory", asset_path.to_string().c_str());
-      return {};
-    }
-
+    String string = to_string(file.get());
     LOG_INF("Loaded shader %s", asset_path.to_string().c_str());
-    return Shader{.source = *string};
+    return Shader{.source = string};
   }
 
   Maybe<Material> Loader::load_material_impl(const Filepath &asset_path) {
@@ -238,13 +233,7 @@ namespace Flock::Asset {
       return {};
     }
 
-    Maybe<String> maybe = file->to_string();
-    if (!maybe) {
-      LOG_ERR("Failed to load material %s: Failed to allocate memory", asset_path.to_string().c_str());
-      return {};
-    }
-
-    const String             string = maybe.move();
+    const String             string = to_string(file.get());
     const Maybe<JSON::Value> value  = JSON::parse(string);
     if (!value || value->type() != JSON::Type::Object) {
       LOG_ERR("Failed to load material %s: Failed to parse material data", asset_path.to_string().c_str());
@@ -254,27 +243,27 @@ namespace Flock::Asset {
     JSON::Object obj = *value->as_object();
 
     Material                   result{};
-    Serial::JSON::Deserializer deserializer = Serial::JSON::Deserializer::create(obj);
+    Serial::JSON::Deserializer deserializer = Serial::JSON::Deserializer::make(obj);
 
-    String shader_path = "";
-    if (!deserializer.serialize("shader", shader_path)) {
+    String shader_path{};
+    if (!deserializer.serialize(String("shader"), shader_path)) {
       LOG_ERR("Failed to load material %s: failed to deserialize 'shader'", asset_path.to_string().c_str());
       return {};
     }
 
-    result.shader = get<Shader>(shader_path.c_str());
+    result.shader = Handle<Shader>(shader_path.c_str());
 
-    if (!deserializer.serialize("color", result.color)) {
+    if (!deserializer.serialize(String("color"), result.color)) {
       LOG_ERR("Failed to load material %s: failed to deserialize 'color'", asset_path.to_string().c_str());
       return {};
     }
 
-    if (!deserializer.serialize("roughness", result.roughness)) {
+    if (!deserializer.serialize(String("roughness"), result.roughness)) {
       LOG_ERR("Failed to load material %s: failed to deserialize 'roughness'", asset_path.to_string().c_str());
       return {};
     }
 
-    if (!deserializer.serialize("metallic", result.metallic)) {
+    if (!deserializer.serialize(String("metallic"), result.metallic)) {
       LOG_ERR("Failed to load material %s: failed to deserialize 'metallic'", asset_path.to_string().c_str());
       return {};
     }

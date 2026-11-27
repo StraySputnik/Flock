@@ -126,34 +126,30 @@ namespace Flock {
 # endif
 #endif
 
-#ifdef NDEBUG
-# define PANIC exit(EXIT_FAILURE)
-#else
-# define PANIC abort()
-#endif
+#define PANIC() abort()
 
 #if defined(PLATFORM_GCC) || defined(PLATFORM_CLANG)
-# define UNREACHABLE __builtin_unreachable()
+# define UNREACHABLE() __builtin_unreachable()
 #elif defined(PLATFORM_MSVC)
 # define UNREACHABLE() __assume(0)
 #else
 # define UNREACHABLE() PANIC()
 #endif
 
-#define ASSERT(c, msg)                                                             \
-    do {                                                                           \
-        if (!(c)) {                                                                \
-            fprintf(stderr, "Assertion Failed: (%s), Message: \"%s\"\n", #c, msg); \
-            PANIC;                                                                 \
-        }                                                                          \
+#define ASSERT(c, msg)                                                                                          \
+    do {                                                                                                        \
+        if (!(c)) {                                                                                             \
+            fprintf(stderr, "Assertion Failed: (%s), Message: \"%s\" at %s:%i\n", #c, msg, __FILE__, __LINE__); \
+            PANIC();                                                                                            \
+        }                                                                                                       \
     } while (0)
 
-#define UNIMPLEMENTED ASSERT(false, "Unimplemented"); UNREACHABLE
+#define UNIMPLEMENTED() ASSERT(false, "Unimplemented"); UNREACHABLE()
 
-#define LOG_INF(fmt, ...) Flock::Debug::Logger::get_or_create("Flock").log_inf(fmt, __VA_ARGS__)
-#define LOG_WRN(fmt, ...) Flock::Debug::Logger::get_or_create("Flock").log_wrn(fmt, __VA_ARGS__)
-#define LOG_ERR(fmt, ...) Flock::Debug::Logger::get_or_create("Flock").log_err(fmt, __VA_ARGS__)
-#define LOG_FTL(fmt, ...) Flock::Debug::Logger::get_or_create("Flock").log_ftl(fmt, __VA_ARGS__)
+#define LOG_INF(fmt, ...) Flock::Debug::Logger::get_or_make("Flock").log_inf(fmt, __VA_ARGS__)
+#define LOG_WRN(fmt, ...) Flock::Debug::Logger::get_or_make("Flock").log_wrn(fmt, __VA_ARGS__)
+#define LOG_ERR(fmt, ...) Flock::Debug::Logger::get_or_make("Flock").log_err(fmt, __VA_ARGS__)
+#define LOG_FTL(fmt, ...) Flock::Debug::Logger::get_or_make("Flock").log_ftl(fmt, __VA_ARGS__)
 
 #ifdef PLATFORM_DEBUG
 # define LOG_TRC(fmt, ...) Flock::Debug::Logger::get_or_create("Flock").log_trc(fmt, __VA_ARGS__)

@@ -15,8 +15,9 @@ namespace Flock::FileSystem {
     static constexpr char NATIVE_SEP = '/';
 #endif
 
-    static Path from_string(const String &path);
-    static Path from_c_str(const char *path);
+    Path() = default;
+    explicit Path(const String &path);
+    explicit Path(const char *path);
 
     bool               is_empty() const;
     bool               has_root() const;

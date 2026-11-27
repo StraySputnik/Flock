@@ -15,24 +15,21 @@ namespace Flock::Asset {
   struct Handle {
     ID id = INVALID_ID;
 
+    Handle() = default;
+
+    explicit Handle(ID id) : id(id) {
+    }
+
+    explicit Handle(const char *filepath) {
+      id = hash(filepath, strlen(filepath));
+    }
+
     bool is_valid() const { return id != INVALID_ID; }
     bool is_invalid() const { return id == INVALID_ID; }
 
     bool operator==(const Handle &other) const { return id == other.id; }
     bool operator!=(const Handle &other) const { return id != other.id; }
   };
-
-  template<typename T>
-  constexpr Handle<T> get(const char *filepath) {
-    u64 id = hash(filepath, strlen(filepath));
-    return Handle<T>{.id = id};
-  }
-
-  template<typename T>
-  constexpr Handle<T> get() {
-    u64 id = random_u64();
-    return Handle<T>{.id = id};
-  }
 }
 
 namespace Flock {

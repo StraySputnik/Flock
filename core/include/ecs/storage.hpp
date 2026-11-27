@@ -13,12 +13,10 @@ namespace Flock::ECS {
     Vec<T>     data_   = {};
 
   public:
-    static Storage create(usize cap = GROUP_DEFAULT_CAPACITY) {
-      Storage group{};
-      group.sparse_ = Vec<usize>::with_capacity(cap);
-      group.dense_  = Vec<usize>::with_capacity(cap);
-      group.data_   = Vec<T>::with_capacity(cap);
-      return group;
+    explicit Storage(usize cap = GROUP_DEFAULT_CAPACITY) {
+      sparse_ = Vec<usize>(cap);
+      dense_  = Vec<usize>(cap);
+      data_   = Vec<T>(cap);
     }
 
     void insert(usize idx, T element) {
