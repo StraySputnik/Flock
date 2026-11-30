@@ -65,7 +65,9 @@ namespace Flock::FileSystem {
       return *this;
     }
 
-    release();
+    if (is_open()) {
+      CloseHandle(handle_);
+    }
 
     handle_       = other.handle_;
     other.handle_ = nullptr;
@@ -74,15 +76,9 @@ namespace Flock::FileSystem {
   }
 
   File::~File() {
-    release();
-  }
-
-  void File::release() {
     if (is_open()) {
       CloseHandle(handle_);
     }
-
-    handle_ = nullptr;
   }
 
   bool File::is_open() const {
@@ -126,7 +122,7 @@ namespace Flock::FileSystem {
     return true;
   }
 
-  bool File::write_all(const void *data, const usize size, const u64 offset) {
+  bool File::write_all(const void *data, const usize size, const u64 offset) const {
     ASSERT(is_open(), "Invalid object");
 
     const auto *src  = static_cast<const u8 *>(data);

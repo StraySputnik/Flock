@@ -83,7 +83,7 @@ namespace Flock::FileSystem {
       const String name_utf8 = from_wide(name);
 
       RawEntry entry;
-      entry.path         = dir + name_utf8;
+      entry.path         = dir + NATIVE_SEP + name_utf8;
       entry.is_directory = is_dir;
       entry.is_file      = !is_dir;
 

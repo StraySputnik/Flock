@@ -1,15 +1,15 @@
 #include "graphics/renderer.hpp"
 
 namespace Flock::Graphics {
-  void ResourceCache::set_loader(AssetLoader &loader) {
+  void RenderResourceCache::set_loader(AssetLoader &loader) {
     loader_ = &loader;
   }
 
-  void ResourceCache::set_renderer(Renderer &renderer) {
+  void RenderResourceCache::set_renderer(Renderer &renderer) {
     renderer_ = &renderer;
   }
 
-  RenderHandle<Mesh> ResourceCache::resolve(AssetHandle<Mesh> handle) {
+  RenderHandle<Mesh> RenderResourceCache::resolve(AssetHandle<Mesh> handle) {
     if (!renderer_ || !loader_) {
       return {};
     }
@@ -31,7 +31,7 @@ namespace Flock::Graphics {
     return render_handle;
   }
 
-  RenderHandle<Shader> ResourceCache::resolve(AssetHandle<Shader> handle) {
+  RenderHandle<Shader> RenderResourceCache::resolve(AssetHandle<Shader> handle) {
     if (!renderer_ || !loader_) {
       return {};
     }
@@ -53,13 +53,13 @@ namespace Flock::Graphics {
     return render_handle;
   }
 
-  RenderHandle<Texture> ResourceCache::resolve(AssetHandle<Image> handle) {
+  RenderHandle<Image> RenderResourceCache::resolve(AssetHandle<Image> handle) {
     if (!renderer_ || !loader_) {
       return {};
     }
 
-    if (textures_.has(handle)) {
-      return textures_[handle];
+    if (images_.has(handle)) {
+      return images_[handle];
     }
 
     Image *image = loader_->resolve(handle);
@@ -67,15 +67,32 @@ namespace Flock::Graphics {
       return {};
     }
 
-    RenderHandle<Texture> render_handle = renderer_->upload(*image, {});
+    RenderHandle<Image> render_handle = renderer_->upload(*image);
     if (render_handle.id != INVALID_RENDERER_ID) {
-      textures_[handle] = render_handle;
+      images_[handle] = render_handle;
     }
 
     return render_handle;
   }
 
-  void ResourceCache::collect() {
+  RenderHandle<Sampler> RenderResourceCache::resolve(Sampler sampler) {
+    if (!renderer_ || !loader_) {
+      return {};
+    }
+
+    if (samplers_.has(sampler)) {
+      return samplers_[sampler];
+    }
+
+    RenderHandle<Sampler> render_handle = renderer_->upload(sampler);
+    if (render_handle.id != INVALID_RENDERER_ID) {
+      samplers_[sampler] = render_handle;
+    }
+
+    return render_handle;
+  }
+
+  void RenderResourceCache::collect() {
     if (!renderer_ || !loader_) {
       return;
     }
@@ -98,7 +115,7 @@ namespace Flock::Graphics {
       }
     }
 
-    for (auto &[cpu, gpu]: textures_) {
+    for (auto &[cpu, gpu]: images_) {
       if (!loader_->is_loaded(cpu)) {
         renderer_->unload(gpu);
         stale_textures.push(cpu);
@@ -114,7 +131,7 @@ namespace Flock::Graphics {
     }
 
     for (auto h: stale_textures) {
-      textures_.remove(h);
+      images_.remove(h);
     }
   }
 }

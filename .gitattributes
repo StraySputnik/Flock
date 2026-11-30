@@ -1,2 +1,4 @@
-vendor/** linguist-vendored
-* text eol=lf
+third_party/** linguist-vendored
+* text=auto eol=lf
+*.png binary
+*.obj binary

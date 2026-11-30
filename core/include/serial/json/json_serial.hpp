@@ -11,7 +11,7 @@ namespace Flock::Serial::JSON {
     Vec<bool>                  is_array_vec_ = {};
 
   public:
-    static Serializer make(Flock::JSON::Object &json);
+    explicit Serializer(Flock::JSON::Object &json);
 
     bool begin_object(const String &key) override;
     bool begin_array(const String &key, usize &len) override;
@@ -38,7 +38,7 @@ namespace Flock::Serial::JSON {
     Vec<bool>                  is_array_vec_ = {};
 
   public:
-    static Deserializer make(const Flock::JSON::Object &json);
+    explicit Deserializer(const Flock::JSON::Object &json);
 
     bool begin_object(const String &key) override;
     bool begin_array(const String &key, usize &len) override;

@@ -31,11 +31,11 @@ jobs:
             build_type: Release
           - os: windows-latest
             c_compiler: cl
-            cpp_compiler: msvc
+            cpp_compiler: cl
             build_type: Debug
           - os: windows-latest
             c_compiler: cl
-            cpp_compiler: msvc
+            cpp_compiler: cl
             build_type: Release
 
     steps:

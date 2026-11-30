@@ -3,11 +3,9 @@
 namespace Flock::Serial::JSON {
   // TODO: Better error-handling and error logs
 
-  Serializer Serializer::make(Flock::JSON::Object &json) {
-    Serializer serializer{};
-    serializer.objects_.push(&json);
-    serializer.is_array_vec_.push(false);
-    return serializer;
+  Serializer::Serializer(Flock::JSON::Object &json) {
+    objects_.push(&json);
+    is_array_vec_.push(false);
   }
 
   bool Serializer::begin_object(const String &key) {
@@ -134,12 +132,10 @@ namespace Flock::Serial::JSON {
     return true;
   }
 
-  Deserializer Deserializer::make(const Flock::JSON::Object &json) {
-    Deserializer deserializer{};
-    deserializer.root_ = json;
-    deserializer.objects_.push(&deserializer.root_);
-    deserializer.is_array_vec_.push(false);
-    return deserializer;
+  Deserializer::Deserializer(const Flock::JSON::Object &json) {
+    root_ = json;
+    objects_.push(&root_);
+    is_array_vec_.push(false);
   }
 
   bool Deserializer::begin_object(const String &key) {
@@ -235,13 +231,29 @@ namespace Flock::Serial::JSON {
         return false;
       }
 
-      value = *(*arrays_.last())->pop()->as_floating();
+      if ((*arrays_.last())->pop()->as_floating()) {
+        value = *(*arrays_.last())->pop()->as_floating();
+        return true;
+      }
+
+      if ((*arrays_.last())->pop()->as_integer()) {
+        value = *(*arrays_.last())->pop()->as_integer();
+        return true;
+      }
     } else {
       if (!(*objects_.last())->has(key)) {
         return false;
       }
 
-      value = *(*objects_.last())->get(key)->as_floating();
+      if ((*objects_.last())->get(key)->as_floating()) {
+        value = *(*objects_.last())->get(key)->as_floating();
+        return true;
+      }
+
+      if ((*objects_.last())->get(key)->as_integer()) {
+        value = *(*objects_.last())->get(key)->as_integer();
+        return true;
+      }
     }
 
     return true;
@@ -268,10 +280,12 @@ namespace Flock::Serial::JSON {
   bool Deserializer::serialize(const String &key, Vector2f &value) {
     begin_object(key);
     if (!serialize(String("x"), value.x)) {
+      end_object();
       return false;
     }
 
     if (!serialize(String("y"), value.y)) {
+      end_object();
       return false;
     }
 
@@ -282,14 +296,17 @@ namespace Flock::Serial::JSON {
   bool Deserializer::serialize(const String &key, Vector3f &value) {
     begin_object(key);
     if (!serialize(String("x"), value.x)) {
+      end_object();
       return false;
     }
 
     if (!serialize(String("y"), value.y)) {
+      end_object();
       return false;
     }
 
     if (!serialize(String("z"), value.z)) {
+      end_object();
       return false;
     }
 
@@ -300,18 +317,22 @@ namespace Flock::Serial::JSON {
   bool Deserializer::serialize(const String &key, Vector4f &value) {
     begin_object(key);
     if (!serialize(String("x"), value.x)) {
+      end_object();
       return false;
     }
 
     if (!serialize(String("y"), value.y)) {
+      end_object();
       return false;
     }
 
     if (!serialize(String("z"), value.z)) {
+      end_object();
       return false;
     }
 
     if (!serialize(String("w"), value.w)) {
+      end_object();
       return false;
     }
 
@@ -321,41 +342,53 @@ namespace Flock::Serial::JSON {
 
   bool Deserializer::serialize(const String &key, Color3u8 &value) {
     begin_object(key);
-    if (!serialize(String("r"), *(i32 *) &value.r)) {
+    i32 r = 0, g = 0, b = 0;
+    if (!serialize(String("r"), r)) {
+      end_object();
       return false;
     }
 
-    if (!serialize(String("g"), *(i32 *) &value.g)) {
+    if (!serialize(String("g"), g)) {
+      end_object();
       return false;
     }
 
-    if (!serialize(String("b"), *(i32 *) &value.b)) {
+    if (!serialize(String("b"), b)) {
+      end_object();
       return false;
     }
 
     end_object();
+
+    value = {u8(r), u8(g), u8(b)};
     return true;
   }
 
   bool Deserializer::serialize(const String &key, Color4u8 &value) {
     begin_object(key);
-    if (!serialize(String("r"), *(i32 *) &value.r)) {
+    i32 r = 0, g = 0, b = 0, a = 0;
+    if (!serialize(String("r"), r)) {
+      end_object();
       return false;
     }
 
-    if (!serialize(String("g"), *(i32 *) &value.g)) {
+    if (!serialize(String("g"), g)) {
+      end_object();
       return false;
     }
 
-    if (!serialize(String("b"), *(i32 *) &value.b)) {
+    if (!serialize(String("b"), b)) {
+      end_object();
       return false;
     }
 
-    if (!serialize(String("a"), *(i32 *) &value.a)) {
+    if (!serialize(String("a"), a)) {
+      end_object();
       return false;
     }
 
     end_object();
+    value = {u8(r), u8(g), u8(b), u8(a)};
     return true;
   }
 }

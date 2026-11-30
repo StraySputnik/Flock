@@ -27,7 +27,8 @@ namespace Flock::Serial {
 
   template<typename T>
     requires(
-      std::is_arithmetic_v<T> ||
+      std::is_same_v<T, i32> ||
+      std::is_same_v<T, f32> ||
       std::is_same_v<T, Vector2f> ||
       std::is_same_v<T, Vector3f> ||
       std::is_same_v<T, Vector4f> ||

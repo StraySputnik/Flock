@@ -64,7 +64,7 @@ namespace Flock::Asset {
       return *this;
     }
 
-    release();
+    clear();
 
     assets_           = std::move(other.assets_);
     asset_allocators_ = std::move(other.asset_allocators_);
@@ -74,11 +74,12 @@ namespace Flock::Asset {
   }
 
   Loader::~Loader() {
-    release();
+    clear();
   }
 
-  void Loader::release() {
-    for (const auto &[id, asset]: assets_) {
+  void Loader::clear() {
+    auto assets = assets_;
+    for (const auto [id, asset]: assets) {
       if (asset.type == AssetType::Image) {
         unload<Image>(Handle<Image>(id));
       } else if (asset.type == AssetType::Mesh) {
@@ -92,8 +93,8 @@ namespace Flock::Asset {
       }
     }
 
-    assets_.release();
-    asset_allocators_.release();
+    assets_.clear();
+    asset_allocators_.clear();
     asset_dir_ = {};
   }
 
@@ -118,49 +119,70 @@ namespace Flock::Asset {
 
     Maybe<File> file = File::open(asset_path, FileMode::ReadOnly);
     if (!file) {
-      LOG_ERR("Failed to load mesh %s: Failed to open file", asset_path.to_string().c_str());
+      LOG_ERR("Failed to load mesh %s: %s", asset_path.to_string().c_str(), "Unable to open file");
       return {};
     }
 
     usize size = file->size();
-    auto  ptr  = static_cast<byte *>(alloc(nullptr, size));
-    file->read_exact(ptr, size, 0);
+    auto  ptr  = static_cast<byte *>(alloc(Allocator::get_global(), size));
+    if (!ptr) {
+      LOG_ERR("Failed to load image %s: %s", asset_path.to_string().c_str(), "Unable to allocate memory");
+      release(Allocator::get_global(), ptr, size);
+      return {};
+    }
+
+    if (!file->read_exact(ptr, size, 0)) {
+      LOG_ERR("Failed to load mesh %s: %s", asset_path.to_string().c_str(), "Unable to read file");
+      release(Allocator::get_global(), ptr, size);
+      return {};
+    }
+
     if (tobj_load_obj_from_memory_f(&scene, ptr, size, &cfg, &diag) != TOBJ_OK) {
       if (diag.err) {
         LOG_ERR("Failed to load mesh %s: %s", asset_path.to_string().c_str(), diag.err);
       }
 
+      release(Allocator::get_global(), ptr, size);
       return {};
     }
 
-    Mesh result{};
+    Mesh  result{};
+    usize idx = 0;
 
-    const tobj_mesh_f *mesh = &scene.shapes[0].mesh;
-    for (size_t i = 0; i < mesh->num_indices; i++) {
-      const auto [vertex_index, normal_index, tex_coord_index] = mesh->indices[i];
+    for (usize i = 0; i < scene.num_shapes; i++) {
+      const tobj_mesh_f *mesh = &scene.shapes[i].mesh;
+      for (usize j = 0; j < mesh->num_indices; j++) {
+        const auto [vert_idx, norm_idx, uv_idx] = mesh->indices[j];
 
-      const f32 x  = scene.attrib.vertices.ptr[3 * vertex_index + 0];
-      const f32 y  = scene.attrib.vertices.ptr[3 * vertex_index + 1];
-      const f32 z  = -scene.attrib.vertices.ptr[3 * vertex_index + 2]; // OBJ is right-handed
-      const f32 nx = scene.attrib.normals.ptr[3 * normal_index + 0];
-      const f32 ny = scene.attrib.normals.ptr[3 * normal_index + 1];
-      const f32 nz = scene.attrib.normals.ptr[3 * normal_index + 2];
+        // OBJ is right-handed thus -Z
+        const f32 x = scene.attrib.vertices.ptr[3 * vert_idx + 0];
+        const f32 y = scene.attrib.vertices.ptr[3 * vert_idx + 1];
+        const f32 z = -scene.attrib.vertices.ptr[3 * vert_idx + 2];
 
-      f32 u = 0.0f, v = 0.0f;
-      if (scene.attrib.texcoords.ptr) {
-        u = scene.attrib.texcoords.ptr[2 * tex_coord_index + 0];
-        v = scene.attrib.texcoords.ptr[2 * tex_coord_index + 1];
+        f32 nx = 0.0f, ny = 0.0f, nz = 0.0f;
+        if (scene.attrib.normals.ptr) {
+          nx = scene.attrib.normals.ptr[3 * norm_idx + 0];
+          ny = scene.attrib.normals.ptr[3 * norm_idx + 1];
+          nz = -scene.attrib.normals.ptr[3 * norm_idx + 2];
+        }
+
+        f32 u = 0.0f, v = 0.0f;
+        if (scene.attrib.texcoords.ptr) {
+          u = scene.attrib.texcoords.ptr[2 * uv_idx + 0];
+          v = scene.attrib.texcoords.ptr[2 * uv_idx + 1];
+        }
+
+        result.vertices.push(Vector3f(x, y, z));
+        result.normals.push(Vector3f(nx, ny, nz));
+        result.tex_coords.push(Vector2f(u, v));
+        result.indices.push(idx);
+        idx++;
       }
-
-      result.vertices.push(Vector3f(x, y, z));
-      result.normals.push(Vector3f(nx, ny, nz));
-      result.tex_coords.push(Vector2f(u, v));
-      result.indices.push(i);
     }
 
     tobj_scene_free_f(&scene);
     tobj_diag_free(&diag, nullptr);
-    Flock::release(nullptr, ptr, size);
+    release(Allocator::get_global(), ptr, size);
 
     LOG_INF("Loaded mesh %s", asset_path.to_string().c_str());
 
@@ -171,17 +193,23 @@ namespace Flock::Asset {
     using FileSystem::File;
     Maybe<File> file = File::open(asset_path, FileMode::ReadOnly);
     if (!file) {
+      LOG_ERR("Failed to load image %s: Unable to open file", asset_path.to_string().c_str());
       return {};
     }
 
     const usize size = file->size();
-    void *      ptr  = alloc(nullptr, size);
+    void *      ptr  = alloc(Allocator::get_global(), size);
     if (!ptr) {
-      LOG_ERR("Failed to load image %s: Failed to allocate memory", asset_path.to_string().c_str());
+      LOG_ERR("Failed to load image %s: Unable to allocate memory", asset_path.to_string().c_str());
+      release(Allocator::get_global(), ptr, size);
       return {};
     }
 
-    file->read_exact(ptr, size, 0);
+    if (!file->read_exact(ptr, size, 0)) {
+      LOG_ERR("Failed to load image %s: Unable to read file", asset_path.to_string().c_str());
+      release(Allocator::get_global(), ptr, size);
+      return {};
+    }
 
     constexpr i32 N = 4;
 
@@ -208,8 +236,7 @@ namespace Flock::Asset {
     }
 
     stbi_image_free(data);
-    Flock::release(nullptr, ptr, size);
-
+    release(Allocator::get_global(), ptr, size);
     LOG_INF("Loaded image %s", asset_path.to_string().c_str());
     return result;
   }
@@ -240,10 +267,10 @@ namespace Flock::Asset {
       return {};
     }
 
-    JSON::Object obj = *value->as_object();
+    JSON::Object               obj = *value->as_object();
+    Serial::JSON::Deserializer deserializer{obj};
 
-    Material                   result{};
-    Serial::JSON::Deserializer deserializer = Serial::JSON::Deserializer::make(obj);
+    Material result{};
 
     String shader_path{};
     if (!deserializer.serialize(String("shader"), shader_path)) {

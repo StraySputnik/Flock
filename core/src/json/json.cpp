@@ -55,33 +55,6 @@ namespace Flock::JSON {
   }
 
   Value::Value(const Value &other) {
-    switch (type_) {
-      case Type::Null:
-        null_ = {};
-        break;
-      case Type::Integer:
-        integer_ = 0;
-        break;
-      case Type::Floating:
-        floating_ = 0;
-        break;
-      case Type::Boolean:
-        boolean_ = false;
-        break;
-      case Type::String:
-        string_ = {};
-        break;
-      case Type::Array:
-        array_ = {};
-        break;
-      case Type::Object:
-        object_ = {};
-        break;
-      default:
-        break;
-    }
-
-    memset(&null_, 0, sizeof(Object));
     type_ = other.type_;
     switch (type_) {
       case Type::Null:
@@ -97,13 +70,13 @@ namespace Flock::JSON {
         boolean_ = other.boolean_;
         break;
       case Type::String:
-        string_ = other.string_;
+        new(&string_) String(other.string_);
         break;
       case Type::Array:
-        array_ = other.array_;
+        new(&array_) Array(other.array_);
         break;
       case Type::Object:
-        object_ = other.object_;
+        new(&object_) Object(other.object_);
         break;
       default:
         break;
@@ -116,33 +89,22 @@ namespace Flock::JSON {
     }
 
     switch (type_) {
-      case Type::Null:
-        null_ = {};
-        break;
-      case Type::Integer:
-        integer_ = 0;
-        break;
-      case Type::Floating:
-        floating_ = 0;
-        break;
-      case Type::Boolean:
-        boolean_ = false;
-        break;
       case Type::String:
-        string_ = {};
+        string_.~String();
         break;
       case Type::Array:
-        array_ = {};
+        array_.~Array();
         break;
       case Type::Object:
-        object_ = {};
+        object_.~Object();
         break;
       default:
         break;
     }
 
-    memset(&null_, 0, sizeof(Object));
-    type_ = other.type_;
+    integer_ = 0;
+    type_    = other.type_;
+
     switch (type_) {
       case Type::Null:
         null_ = {};
@@ -157,13 +119,13 @@ namespace Flock::JSON {
         boolean_ = other.boolean_;
         break;
       case Type::String:
-        string_ = other.string_;
+        new(&string_) String(other.string_);
         break;
       case Type::Array:
-        array_ = other.array_;
+        new(&array_) Array(other.array_);
         break;
       case Type::Object:
-        object_ = other.object_;
+        new(&object_) Object(other.object_);
         break;
       default:
         break;
@@ -418,27 +380,27 @@ namespace Flock::JSON {
         str.clear();
       }
 
-      if (c == '{') {
+      if (c == '{' && !string) {
         tokens.push(Token{.string = String("{"), .type = TokenType::OpenBrace});
         continue;
       }
-      if (c == '}') {
+      if (c == '}' && !string) {
         tokens.push(Token{.string = String("}"), .type = TokenType::CloseBrace});
         continue;
       }
-      if (c == '[') {
+      if (c == '[' && !string) {
         tokens.push(Token{.string = String("["), .type = TokenType::OpenBracket});
         continue;
       }
-      if (c == ']') {
+      if (c == ']' && !string) {
         tokens.push(Token{.string = String("]"), .type = TokenType::CloseBracket});
         continue;
       }
-      if (c == ',') {
+      if (c == ',' && !string) {
         tokens.push(Token{.string = String(","), .type = TokenType::Comma});
         continue;
       }
-      if (c == ':') {
+      if (c == ':' && !string) {
         tokens.push(Token{.string = String(":"), .type = TokenType::Colon});
         continue;
       }
@@ -544,16 +506,6 @@ namespace Flock::JSON {
 
     i++;
     while (true) {
-      Value value{};
-
-      Maybe maybe = parse_value(i, tokens, value);
-      if (!maybe) {
-        return {};
-      }
-
-      array.push(value);
-
-      i = *maybe;
       if (tokens[i].type == TokenType::Comma) {
         i++;
         continue;
@@ -564,8 +516,14 @@ namespace Flock::JSON {
         return i;
       }
 
-      LOG_ERR("JSON parsing failed: %s", "Expected ',' or ']'");
-      return {};
+      Value value{};
+      Maybe maybe = parse_value(i, tokens, value);
+      if (!maybe) {
+        return {};
+      }
+
+      array.push(value);
+      i = *maybe;
     }
   }
 
@@ -578,17 +536,6 @@ namespace Flock::JSON {
 
     i++;
     while (true) {
-      String key{};
-      Value  value{};
-
-      Maybe maybe = parse_kv_pair(i, tokens, key, value);
-      if (!maybe) {
-        return {};
-      }
-
-      obj[key] = value;
-
-      i = *maybe;
       if (tokens[i].type == TokenType::Comma) {
         i++;
         continue;
@@ -599,14 +546,25 @@ namespace Flock::JSON {
         return i;
       }
 
-      LOG_ERR("JSON parsing failed: %s", "Expected ',' or '}'");
-      return {};
+      String key{};
+      Value  value{};
+
+      Maybe maybe = parse_kv_pair(i, tokens, key, value);
+      if (!maybe) {
+        return {};
+      }
+
+      obj[key] = value;
+      i        = *maybe;
     }
   }
 
   static Maybe<Value> parse_tokens(const Vec<Token> &tokens) {
-    Value value = Value::make_object();
+    if (tokens.is_empty()) {
+      return {};
+    }
 
+    Value       value = Value::make_object();
     const Maybe maybe = parse_object(0, tokens, *value.as_object());
     if (!maybe) {
       return {};

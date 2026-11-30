@@ -27,7 +27,7 @@ namespace Flock {
   }
 
   void EventHandler::unsubscribe(CallbackID callback_id) {
-    if (callback_id <= callbacks_.len()) {
+    if (callback_id >= callbacks_.len()) {
       return;
     }
 

@@ -6,16 +6,17 @@
 #include "vec.hpp"
 
 namespace Flock {
-  class String;
+  bool FLK_API is_lowercase(char ch);
+  bool FLK_API is_uppercase(char ch);
+  bool FLK_API is_whitespace(char ch);
+  bool FLK_API is_alpha(char ch);
+  bool FLK_API is_numeric(char ch);
+  bool FLK_API is_hex_numeric(char ch);
+  bool FLK_API is_alphanum(char ch);
+  char FLK_API to_lowercase(char ch);
+  char FLK_API to_uppercase(char ch);
 
-  bool is_lowercase(char ch);
-  bool is_uppercase(char ch);
-  bool is_whitespace(char ch);
-  bool is_alpha(char ch);
-  bool is_numeric(char ch);
-  bool is_alphanum(char ch);
-  char to_lowercase(char ch);
-  char to_uppercase(char ch);
+  class String;
 
   class FLK_API StringSlice {
     const char *ptr_ = nullptr;

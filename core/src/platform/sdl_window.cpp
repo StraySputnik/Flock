@@ -2,6 +2,10 @@
 
 #include <SDL3/SDL.h>
 
+#if PLATFORM_WINDOWS
+#include <windows.h>
+#endif
+
 namespace Flock {
   static bool start_sdl() {
     if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -35,7 +39,9 @@ namespace Flock {
 
   Maybe<SDLWindow> SDLWindow::make(WindowConfig config) {
     if (window_count_ == 0) {
-      ASSERT(start_sdl(), "Failed to initialize SDL");
+      if (!start_sdl()) {
+        return {};
+      }
     }
 
     SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
@@ -100,6 +106,7 @@ namespace Flock {
       return;
     }
 
+    window_count_--;
     if (window_count_ == 0) {
       stop_sdl();
     }
@@ -107,7 +114,6 @@ namespace Flock {
     SDL_DestroyWindow((SDL_Window *) window_ptr_);
     window_ptr_   = nullptr;
     should_close_ = false;
-    window_count_--;
   }
 
   void SDLWindow::resize(u16 w, u16 h) {
@@ -167,13 +173,12 @@ namespace Flock {
     SDL_PropertiesID p = SDL_GetWindowProperties((SDL_Window *) window_ptr_);
     NativeWindow     native{};
 
-#if defined(_WIN32)
+#ifdef PLATFORM_WINDOWS
     native.system    = WindowSystem::Win32;
     native.handle    = SDL_GetPointerProperty(p, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
     native.hinstance = GetModuleHandle(nullptr);
-#elif defined(__APPLE__)
-    native.system = WindowSystem::Metal;
-    native.handle = SDL_Metal_GetLayer(SDL_Metal_CreateView(window));
+#elifdef MAC_OS
+    UNIMPLEMENTED();
 #else
     const char *drv = SDL_GetCurrentVideoDriver();
     if (drv && strcmp(drv, "wayland") == 0) {

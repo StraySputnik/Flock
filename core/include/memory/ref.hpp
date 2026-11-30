@@ -135,6 +135,7 @@ namespace Flock {
       void *mem      = alloc(ref.allocator_, sizeof(U), alignof(U));
       ASSERT(mem, "Allocation failed");
       ref.ptr_ = new(mem) U(value);
+      ++ref_counts_[ref.ptr_];
       return ref;
     }
 
@@ -144,6 +145,7 @@ namespace Flock {
       void *mem      = alloc(ref.allocator_, sizeof(T), alignof(T));
       ASSERT(mem, "Allocation failed");
       ref.ptr_ = new(mem) T(std::move(value));
+      ++ref_counts_[ref.ptr_];
       return ref;
     }
 
@@ -215,6 +217,8 @@ namespace Flock {
         ptr_->~T();
         Flock::release(allocator_, ptr_, sizeof(T));
       }
+
+      ptr_ = nullptr;
     }
 
     T *get() {

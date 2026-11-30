@@ -46,6 +46,18 @@ namespace Flock::Time {
     return time(nullptr);
   }
 
+  u64 realtime_now_ns() {
+    timespec ts = {};
+    clock_gettime(CLOCK_REALTIME, &ts);
+    return i64(ts.tv_sec * (i64)1'000'000'000 + ts.tv_nsec);
+  }
+
+  u64 monotonic_now_ns() {
+    timespec ts = {};
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return i64(ts.tv_sec * (i64)1'000'000'000 + ts.tv_nsec);
+  }
+
   DateAndTime DateAndTime::local_now() {
     return local(unix_now());
   }
@@ -55,11 +67,13 @@ namespace Flock::Time {
   }
 
   DateAndTime DateAndTime::local(const i64 unix_time) {
-    tm time{};
+    tm     time{};
+    time_t t = unix_time;
+
 #ifdef PLATFORM_WINDOWS
-    localtime_s(&time, &unix_time);
+    localtime_s(&time, &t);
 #else
-    localtime_r(&unix_time, &time);
+    localtime_r(&t, &time);
 #endif
 
     return {
@@ -74,11 +88,13 @@ namespace Flock::Time {
   }
 
   DateAndTime DateAndTime::utc(const i64 unix_time) {
-    tm time{};
+    tm     time{};
+    time_t t = unix_time;
+
 #ifdef PLATFORM_WINDOWS
-    gmtime_s(&time, &unix_time);
+    gmtime_s(&time, &t);
 #else
-    gmtime_r(&unix_time, &time);
+    gmtime_r(&t, &time);
 #endif
 
     return {

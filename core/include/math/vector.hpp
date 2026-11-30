@@ -292,9 +292,9 @@ namespace Flock::Math {
 
     Vector3 operator*(const Matrix4<T> &mat) const {
       Vector3 vec{};
-      vec.x * mat.get(0, 0) + y * mat.get(0, 1) + z * mat.get(0, 2) + 1 * mat.get(0, 3);
-      vec.x * mat.get(1, 0) + y * mat.get(1, 1) + z * mat.get(1, 2) + 1 * mat.get(1, 3);
-      vec.x * mat.get(2, 0) + y * mat.get(2, 1) + z * mat.get(2, 2) + 1 * mat.get(2, 3);
+      vec.x = vec.x * mat.get(0, 0) + y * mat.get(0, 1) + z * mat.get(0, 2) + 1 * mat.get(0, 3);
+      vec.y = vec.x * mat.get(1, 0) + y * mat.get(1, 1) + z * mat.get(1, 2) + 1 * mat.get(1, 3);
+      vec.z = vec.x * mat.get(2, 0) + y * mat.get(2, 1) + z * mat.get(2, 2) + 1 * mat.get(2, 3);
       return vec;
     }
 
@@ -537,10 +537,10 @@ namespace Flock::Math {
 
     Vector4 operator*(const Matrix4<T> &mat) const {
       Vector4 vec{};
-      vec.x * mat.get(0, 0) + y * mat.get(0, 1) + z * mat.get(0, 2) + w * mat.get(0, 3);
-      vec.x * mat.get(1, 0) + y * mat.get(1, 1) + z * mat.get(1, 2) + w * mat.get(1, 3);
-      vec.x * mat.get(2, 0) + y * mat.get(2, 1) + z * mat.get(2, 2) + w * mat.get(2, 3);
-      vec.x * mat.get(3, 0) + y * mat.get(3, 1) + z * mat.get(3, 2) + w * mat.get(3, 3);
+      vec.x = vec.x * mat.get(0, 0) + y * mat.get(0, 1) + z * mat.get(0, 2) + w * mat.get(0, 3);
+      vec.y = vec.x * mat.get(1, 0) + y * mat.get(1, 1) + z * mat.get(1, 2) + w * mat.get(1, 3);
+      vec.z = vec.x * mat.get(2, 0) + y * mat.get(2, 1) + z * mat.get(2, 2) + w * mat.get(2, 3);
+      vec.w = vec.x * mat.get(3, 0) + y * mat.get(3, 1) + z * mat.get(3, 2) + w * mat.get(3, 3);
       return vec;
     }
 

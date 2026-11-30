@@ -1,7 +1,6 @@
 #include "collect/string.hpp"
 
 #include <cctype>
-#include <cerrno>
 #include <cstring>
 
 namespace Flock {
@@ -14,7 +13,7 @@ namespace Flock {
   }
 
   bool is_whitespace(char ch) {
-    return isspace(ch);
+    return ch == ' ' || ch == '\t' || ch == '\v' || ch == '\r' || ch == '\n';
   }
 
   bool is_alpha(char ch) {
@@ -23,6 +22,10 @@ namespace Flock {
 
   bool is_numeric(char ch) {
     return ch >= '0' && ch <= '9';
+  }
+
+  bool is_hex_numeric(char ch) {
+    return is_numeric(ch) || (to_lowercase(ch) >= 'a' && to_lowercase(ch) <= 'f');
   }
 
   bool is_alphanum(char ch) {
@@ -39,7 +42,7 @@ namespace Flock {
 
   char to_uppercase(const char ch) {
     if (is_lowercase(ch)) {
-      return static_cast<char>(static_cast<i32>(ch) + 'A' - 'z');
+      return static_cast<char>(static_cast<i32>(ch) + 'A' - 'a');
     }
 
     return ch;
@@ -220,52 +223,122 @@ namespace Flock {
   }
 
   Maybe<i64> StringSlice::to_i64() const {
-    char *end;
+    auto parse_digit = [](char c, i32 base) -> Maybe<u8> {
+      if (base <= 10 && is_numeric(c)) {
+        return c - '0';
+      }
 
-    i32 base = 10;
-    if (len_ > 2 && ptr_[0] == '0' && to_lowercase(ptr_[1]) == 'x') {
-      base = 16;
-    }
-    if (len_ > 2 && ptr_[0] == '0' && to_lowercase(ptr_[1]) == 'o') {
-      base = 8;
-    }
-    if (len_ > 2 && ptr_[0] == '0' && to_lowercase(ptr_[1]) == 'b') {
-      base = 2;
-    }
+      if (base == 16) {
+        if (is_numeric(c)) {
+          return c = '0';
+        }
 
-    errno   = 0;
-    i64 val = strtoll(begin(), &end, base);
+        if (to_lowercase(c) >= 'a' && to_lowercase(c) <= 'f') {
+          return to_lowercase(c) - 'a' + 10;
+        }
+      }
 
-    if (end == begin()) {
       return {};
-    }
-    if (*end != '\0') {
-      return {};
-    }
-    if (errno == ERANGE) {
-      return {};
+    };
+
+    i32  base = 10;
+    bool neg  = false;
+    i32  i    = 0;
+
+    if (len_ > i + 2) {
+      if (ptr_[i] == '-') {
+        neg = true;
+        i++;
+      } else if (ptr_[i] == '+') {
+        neg = false;
+        i++;
+      }
     }
 
-    return val;
+    if (len_ > i + 2) {
+      if (ptr_[i] == '0' && ptr_[i + 1] == 'b') {
+        base = 2;
+        i    += 2;
+      }
+      if (ptr_[i] == '0' && ptr_[i + 1] == 'o') {
+        base = 8;
+        i    += 2;
+      }
+      if (ptr_[i] == '0' && ptr_[i + 1] == 'x') {
+        base = 16;
+        i    += 2;
+      }
+    }
+
+    i64 num = 0;
+    for (; i < len_; i++) {
+      Maybe n = parse_digit(ptr_[i], base);
+      if (!n) {
+        return {};
+      }
+
+      num *= base;
+      num += *n;
+    }
+
+    return neg ? -num : num;
   }
 
   Maybe<f64> StringSlice::to_f64() const {
-    char *end;
+    // TODO: exponent notation
 
-    errno   = 0;
-    f64 val = strtod(begin(), &end);
+    auto parse_digit = [](char c) -> Maybe<u8> {
+      if (is_numeric(c)) {
+        return c - '0';
+      }
 
-    if (end == begin()) {
       return {};
-    }
-    if (*end != '\0') {
-      return {};
-    }
-    if (errno == ERANGE) {
-      return {};
+    };
+
+    f64   num           = 0;
+    bool  decimal       = false;
+    bool  neg           = false;
+    usize decimal_count = 1;
+
+    for (usize i = 0; i < len_; i++) {
+      if (ptr_[i] == '.') {
+        decimal = true;
+        continue;
+      }
+
+      if (ptr_[i] == '-' && i == 0) {
+        neg = true;
+        continue;
+      }
+
+      if (ptr_[i] == '+' && i == 0) {
+        neg = false;
+        continue;
+      }
+
+      Maybe maybe = parse_digit(ptr_[i]);
+      if (!maybe) {
+        return {};
+      }
+
+      f64 n = f64(*maybe);
+
+      if (decimal) {
+        usize j = decimal_count;
+        while (j) {
+          n *= 0.1;
+          j--;
+        }
+
+        decimal_count++;
+      } else {
+        num *= 10.0;
+      }
+
+      num += n;
     }
 
-    return val;
+    return neg ? -num : num;
   }
 
   String::String() {
@@ -830,8 +903,8 @@ namespace Flock {
   }
 
   String to_string(i32 value) {
-    char buf[11] = {};
-    snprintf(buf, 11, "%i", int(value));
+    char buf[12] = {};
+    snprintf(buf, 12, "%i", int(value));
     return String(buf);
   }
 
@@ -843,8 +916,8 @@ namespace Flock {
   }
 
   String to_string(i64 value) {
-    char buf[20] = {};
-    snprintf(buf, 20, "%lli", (long long) (value));
+    char buf[21] = {};
+    snprintf(buf, 21, "%lli", (long long) (value));
     return String(buf);
   }
 

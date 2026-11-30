@@ -35,7 +35,7 @@ namespace Flock::Asset {
     Loader &operator=(Loader &&other) noexcept;
     ~Loader();
 
-    void release();
+    void clear();
 
     template<typename T>
     Maybe<Handle<T>> load(const Filepath &asset_path) {
@@ -72,17 +72,17 @@ namespace Flock::Asset {
     }
 
     template<typename T>
-    void unload(const Handle<T> &asset) {
+    void unload(Handle<T> asset) {
       if (!asset.is_valid()) {
         return;
       }
 
       const AssetID id = asset.id;
-      if (assets_[id].type != asset_type_of<T>()) {
+      if (!assets_.get(id) || assets_.get(id)->type != asset_type_of<T>()) {
         return;
       }
 
-      T *ptr = static_cast<T *>(assets_[id].data);
+      T *ptr = static_cast<T *>(assets_.get(id)->data);
       ptr->~T();
       Flock::release(asset_allocators_[asset_type_of<T>()], ptr, sizeof(T));
       assets_.remove(id);

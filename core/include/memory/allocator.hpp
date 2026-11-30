@@ -35,9 +35,10 @@ namespace Flock {
   FLK_API void release(Allocator *allocator, void *ptr, usize size);
 
   class FLK_API BumpAllocator : public Allocator {
-    byte *ptr_    = nullptr;
-    usize size_   = 0;
-    usize offset_ = 0;
+    Allocator *base_   = nullptr;
+    byte *     ptr_    = nullptr;
+    usize      size_   = 0;
+    usize      offset_ = 0;
 
   public:
     static Maybe<BumpAllocator> make(usize size);

@@ -10,7 +10,7 @@ A C++ game engine inspired by Bevy (hence the name).
 - [x] Windowing
 - [x] Asset loading
 - [x] Serialization
-- [ ] Graphics
+- [x] Graphics
 - [ ] Input
 - [ ] Audio
 - [ ] Physics

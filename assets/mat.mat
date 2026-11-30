@@ -1,11 +1,11 @@
 {
   "shader": "shader.wgsl",
   "color": {
-    "r": 255,
-    "g": 255,
+    "r": 0,
+    "g": 127,
     "b": 255,
     "a": 255
   },
-  "roughness": 0.5,
-  "metallic": 0.2
+  "roughness": 0.4,
+  "metallic": 0.1
 }

@@ -106,6 +106,7 @@ namespace Flock {
     }
 
     BumpAllocator allocator = {};
+    allocator.base_         = get_global();
     allocator.ptr_          = (byte *) allocation;
     allocator.size_         = size;
     allocator.offset_       = 0;
@@ -129,7 +130,7 @@ namespace Flock {
     }
 
     if (ptr_) {
-      sys_release(ptr_);
+      Flock::release(base_, ptr_, size_);
     }
 
     ptr_    = other.ptr_;
@@ -145,7 +146,7 @@ namespace Flock {
 
   BumpAllocator::~BumpAllocator() {
     if (ptr_) {
-      sys_release(ptr_);
+      Flock::release(base_, ptr_, size_);
     }
     if (get_global() == this) {
       pop_global();

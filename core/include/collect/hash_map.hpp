@@ -9,12 +9,16 @@ namespace Flock {
   template<typename K, typename V>
   class HashMap {
     struct Bucket {
-      usize      next_bucket_idx = INACTIVE_BUCKET;
+      usize      state_or_next_idx = INACTIVE_BUCKET;
       Pair<K, V> pair;
+
+      bool is_active() const {
+        return state_or_next_idx != INACTIVE_BUCKET;
+      }
     };
 
-    Vec<Bucket> buckets_           = Vec<Bucket>(INITIAL_VEC_LEN);
-    Vec<Bucket> collision_buckets_ = Vec<Bucket>(1);
+    Vec<Bucket> buckets_           = {};
+    Vec<Bucket> collision_buckets_ = {};
     usize       elem_count_        = 0;
 
   public:
@@ -23,7 +27,14 @@ namespace Flock {
     static constexpr usize INACTIVE_BUCKET = INVALID - 1;
 
     HashMap() {
-      buckets_.resize(buckets_.capacity());
+      buckets_.resize(INITIAL_VEC_LEN);
+    }
+
+    void clear() {
+      buckets_.clear();
+      collision_buckets_.clear();
+      elem_count_ = 0;
+      buckets_.resize(INITIAL_VEC_LEN);
     }
 
     void release() {
@@ -51,7 +62,7 @@ namespace Flock {
 
       auto buckets = Vec<Bucket>(elem_count_);
       for (const auto &bucket: buckets_) {
-        if (bucket.next_bucket_idx == INACTIVE_BUCKET) {
+        if (!bucket.is_active()) {
           continue;
         }
 
@@ -59,7 +70,7 @@ namespace Flock {
       }
 
       for (const auto &bucket: collision_buckets_) {
-        if (bucket.next_bucket_idx == INACTIVE_BUCKET) {
+        if (!bucket.is_active()) {
           continue;
         }
 
@@ -111,11 +122,11 @@ namespace Flock {
       Bucket *bucket = buckets_.get(idx);
       ASSERT(bucket, "Out of bounds access");
 
-      while (bucket && bucket->pair.first != key) {
-        bucket = collision_buckets_.get(bucket->next_bucket_idx);
+      while (bucket && bucket->is_active() && bucket->pair.first != key) {
+        bucket = collision_buckets_.get(bucket->state_or_next_idx);
       }
 
-      if (bucket) {
+      if (bucket && bucket->is_active()) {
         return &bucket->pair.second;
       }
 
@@ -133,11 +144,11 @@ namespace Flock {
       const Bucket *bucket = buckets_.get(idx);
       ASSERT(bucket, "Out of bounds access");
 
-      while (bucket && bucket->pair.first != key) {
-        bucket = collision_buckets_.get(bucket->next_bucket_idx);
+      while (bucket && bucket->is_active() && bucket->pair.first != key) {
+        bucket = collision_buckets_.get(bucket->state_or_next_idx);
       }
 
-      if (bucket) {
+      if (bucket && bucket->is_active()) {
         return &bucket->pair.second;
       }
 
@@ -172,20 +183,20 @@ namespace Flock {
       Bucket *bucket = buckets_.get(idx);
       ASSERT(bucket, "Out of bounds access");
 
-      while (bucket && bucket->pair.first != key) {
-        bucket = collision_buckets_.get(bucket->next_bucket_idx);
+      while (bucket && bucket->is_active() && bucket->pair.first != key) {
+        bucket = collision_buckets_.get(bucket->state_or_next_idx);
       }
 
-      if (!bucket) {
+      if (!bucket || !bucket->is_active()) {
         return;
       }
 
-      if (bucket->next_bucket_idx != INVALID && bucket->next_bucket_idx != INACTIVE_BUCKET) {
-        *bucket = std::move(collision_buckets_[bucket->next_bucket_idx]);
+      if (bucket->state_or_next_idx != INVALID && bucket->is_active()) {
+        *bucket = std::move(collision_buckets_[bucket->state_or_next_idx]);
       } else {
-        bucket->next_bucket_idx = INACTIVE_BUCKET;
-        bucket->pair.first      = {};
-        bucket->pair.second     = {};
+        bucket->state_or_next_idx = INACTIVE_BUCKET;
+        bucket->pair.first        = {};
+        bucket->pair.second       = {};
       }
     }
 
@@ -201,7 +212,7 @@ namespace Flock {
       }
 
       void skip() {
-        while (idx_ < total() && at(idx_).next_bucket_idx == INACTIVE_BUCKET) {
+        while (idx_ < total() && !at(idx_).is_active()) {
           ++idx_;
         }
       }
@@ -239,7 +250,7 @@ namespace Flock {
       }
 
       void skip() {
-        while (idx_ < total() && at(idx_).next_bucket_idx == INACTIVE_BUCKET) {
+        while (idx_ < total() && !at(idx_).is_active()) {
           ++idx_;
         }
       }
@@ -289,17 +300,17 @@ namespace Flock {
       auto *bucket = buckets_.get(idx);
       ASSERT(bucket, "Out of bounds access");
 
-      if (bucket->next_bucket_idx != INACTIVE_BUCKET) {
-        collision_buckets_.push(Bucket{.next_bucket_idx = INVALID, .pair = {key, value}});
-        while (bucket->next_bucket_idx != INVALID && bucket->next_bucket_idx != INACTIVE_BUCKET) {
-          bucket = collision_buckets_.get(bucket->next_bucket_idx);
+      if (bucket->is_active()) {
+        collision_buckets_.push(Bucket{.state_or_next_idx = INVALID, .pair = {key, value}});
+        while (bucket->state_or_next_idx != INVALID && bucket->is_active()) {
+          bucket = collision_buckets_.get(bucket->state_or_next_idx);
         }
 
-        bucket->next_bucket_idx = collision_buckets_.len() - 1;
+        bucket->state_or_next_idx = collision_buckets_.len() - 1;
       } else {
-        bucket->next_bucket_idx = INVALID;
-        bucket->pair.first      = key;
-        bucket->pair.second     = value;
+        bucket->state_or_next_idx = INVALID;
+        bucket->pair.first        = key;
+        bucket->pair.second       = value;
       }
     }
   };

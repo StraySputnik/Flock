@@ -14,16 +14,10 @@ namespace Flock {
     usize      cap_       = 0;
 
   public:
-    static constexpr usize INITIAL_LEN = 8;
-    static constexpr f32   GROW_FACTOR = 1.4f;
+    static constexpr usize FIRST_ALLOC_LEN = 8;
+    static constexpr f32   GROW_FACTOR     = 1.4f;
 
-    Vec() {
-      allocator_ = Allocator::get_global();
-      len_       = 0;
-      cap_       = INITIAL_LEN;
-      ptr_       = static_cast<T *>(alloc(allocator_, INITIAL_LEN * sizeof(T), alignof(T)));
-      ASSERT(ptr_, "Allocation failed");
-    }
+    Vec() = default;
 
     explicit Vec(usize cap) {
       allocator_ = Allocator::get_global();
@@ -41,7 +35,7 @@ namespace Flock {
       ASSERT(ptr_, "Allocation failed");
 
       for (usize i = 0; i < init.size(); i++) {
-        ptr_[i] = *(init.begin() + i);
+        new(ptr_ + i) T(init.begin()[i]);
       }
     }
 
@@ -144,9 +138,13 @@ namespace Flock {
     }
 
     void reserve(const usize additional) {
+      if (cap_ - len_ >= additional) {
+        return;
+      }
+
       usize new_cap = cap_;
-      if (new_cap < INITIAL_LEN) {
-        new_cap = INITIAL_LEN;
+      if (new_cap < FIRST_ALLOC_LEN) {
+        new_cap = FIRST_ALLOC_LEN;
       }
 
       while (new_cap < len_ + additional) {
@@ -179,7 +177,7 @@ namespace Flock {
       const usize new_cap = min_capacity < len_ ? len_ : min_capacity;
 
       ptr_ = static_cast<T *>(realloc(allocator_, ptr_, cap_ * sizeof(T), new_cap * sizeof(T), alignof(T)));
-      cap_ = min_capacity;
+      cap_ = new_cap;
     }
 
     void shrink_to_fit() {
@@ -207,23 +205,39 @@ namespace Flock {
     }
 
     const T *ptr() const {
+      if (len_ == 0) {
+        return nullptr;
+      }
+
       return ptr_;
     }
 
     T *ptr() {
+      if (len_ == 0) {
+        return nullptr;
+      }
+
       return ptr_;
     }
 
     T *first() {
+      if (len_ == 0) {
+        return nullptr;
+      }
+
       return ptr_;
     }
 
     const T *first() const {
+      if (len_ == 0) {
+        return nullptr;
+      }
+
       return ptr_;
     }
 
     T *last() {
-      if (!ptr_) {
+      if (!ptr_ || len_ == 0) {
         return nullptr;
       }
 
@@ -231,7 +245,7 @@ namespace Flock {
     }
 
     const T *last() const {
-      if (!ptr_) {
+      if (!ptr_ || len_ == 0) {
         return nullptr;
       }
 
@@ -294,7 +308,8 @@ namespace Flock {
       }
 
       reserve(1);
-      for (usize i = len_; i > idx; i--) {
+      new(ptr_ + len_) T(std::move(ptr_[len_ - 1]));
+      for (usize i = len_ - 1; i > idx; i--) {
         ptr_[i] = std::move(ptr_[i - 1]);
       }
 
@@ -458,7 +473,7 @@ namespace Flock {
 
     void sort() {
       // TODO: Implement sorting
-      PANIC();
+      UNIMPLEMENTED();
     }
 
     void fill(const T &value) {
@@ -469,12 +484,12 @@ namespace Flock {
 
     Maybe<usize> rfindn(const T &value, usize n) const {
       for (usize i = len_ - 1; i != static_cast<usize>(0) - 1; i--) {
-        if (ptr_[i] == value && n != 0) {
-          n--;
-        }
-
         if (ptr_[i] == value && n == 0) {
           return i;
+        }
+
+        if (ptr_[i] == value && n != 0) {
+          n--;
         }
       }
 
@@ -483,12 +498,12 @@ namespace Flock {
 
     Maybe<usize> findn(const T &value, usize n) const {
       for (usize i = 0; i < len_; i++) {
-        if (ptr_[i] == value && n != 0) {
-          n--;
-        }
-
         if (ptr_[i] == value && n == 0) {
           return i;
+        }
+
+        if (ptr_[i] == value && n != 0) {
+          n--;
         }
       }
 
@@ -517,7 +532,7 @@ namespace Flock {
 
     void rreplacen(const T &value, const T &replace, usize n) {
       while (n != 0) {
-        auto i = find(value);
+        auto i = rfind(value);
         if (!i) {
           break;
         }
@@ -538,7 +553,7 @@ namespace Flock {
     void replace_all(const T &value, const T &replace) {
       auto  i = findn(value, 0);
       usize n = 1;
-      while (!i) {
+      while (i) {
         ptr_[i.get()] = replace;
         i             = findn(value, n);
         n++;

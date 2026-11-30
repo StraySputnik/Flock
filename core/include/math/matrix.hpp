@@ -85,7 +85,7 @@ namespace Flock::Math {
     }
 
     static Matrix4 orthographic(const T size, const T aspect_ratio, const T near, const T far) {
-      return orthographic(size * aspect_ratio, -size * aspect_ratio, size, -size, near, far);
+      return orthographic(-size * aspect_ratio, size * aspect_ratio, -size, size, near, far);
     }
 
     static Matrix4 perspective(const T fov_degrees, const T aspect_ratio, const T near, const T far) {

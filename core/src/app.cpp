@@ -1,10 +1,107 @@
 #include "app.hpp"
 
 #include "debug/log.hpp"
-#include "ecs/ecs_common.hpp"
-#include "ecs/ecs_graphics.hpp"
+#include "time/time.hpp"
 
 namespace Flock {
+  f32 Clock::time() const {
+    return f32(current_time_ns_ - start_time_ns_) / 1'000'000'000.0;
+  }
+
+  f32 Clock::delta_time() const {
+    return f32(current_time_ns_ - prev_time_ns_) / 1'000'000'000.0;
+  }
+
+  void Clock::reset() {
+    start_time_ns_ = current_time_ns_ = current_time_ns_ = 0;
+  }
+
+  void Clock::set_time_ns(i64 time) {
+    prev_time_ns_    = current_time_ns_;
+    current_time_ns_ = time;
+
+    if (start_time_ns_ == 0) {
+      start_time_ns_ = time;
+    }
+
+    if (prev_time_ns_ == 0) {
+      prev_time_ns_ = time;
+    }
+  }
+
+  void RenderPlugin::build(App &app) {
+    app.register_comps<
+      Transform,
+      PointLight,
+      DirectLight,
+      Camera,
+      MeshRenderer
+    >();
+
+    app.add_resource<Camera>()
+        .add_resource<AmbientLight>()
+        .add_system<MeshRenderer>(ECS::Stage::Render, collect_renderers)
+        .add_system<PointLight>(ECS::Stage::Render, collect_lights)
+        .add_system<DirectLight>(ECS::Stage::Render, collect_lights);
+  }
+
+  void RenderPlugin::collect_renderers(ECS::World &world, ECS::Entity entity) {
+    if (!world.has<MeshRenderer>(entity)) {
+      return;
+    }
+
+    Assets &             assets   = *world.get_resource<Assets>();
+    RenderResourceCache &cache    = *world.get_resource<RenderResourceCache>();
+    MeshRenderer &       renderer = *world.get<MeshRenderer>(entity);
+
+    if (!assets.resolve(renderer.material)) {
+      // TODO: Set to invalid material
+      return;
+    }
+
+    Material &material = *assets.resolve(renderer.material);
+
+    RenderObject obj{};
+    if (world.has<Transform>(entity)) {
+      obj.transform = world.get<Transform>(entity)->matrix();
+    }
+
+    obj.mesh      = cache.resolve(renderer.mesh);
+    obj.shader    = cache.resolve(material.shader);
+    obj.color     = material.color;
+    obj.roughness = material.roughness;
+    obj.metallic  = material.metallic;
+    if (material.color_texture) {
+      obj.color_texture = cache.resolve(material.color_texture->image);
+      obj.color_sampler = cache.resolve(material.color_texture->sampler);
+    }
+    if (material.roughness_texture) {
+      obj.roughness_texture = cache.resolve(material.roughness_texture->image);
+      obj.roughness_sampler = cache.resolve(material.roughness_texture->sampler);
+    }
+    if (material.metallic_texture) {
+      obj.metallic_texture = cache.resolve(material.metallic_texture->image);
+      obj.metallic_sampler = cache.resolve(material.metallic_texture->sampler);
+    }
+    if (material.normal_texture) {
+      obj.normal_texture = cache.resolve(material.normal_texture->image);
+      obj.normal_sampler = cache.resolve(material.normal_texture->sampler);
+    }
+
+    // TODO: Transparent flag
+    world.get_resource<SceneGraph>()->opaque_objects.push(obj);
+  }
+
+  void RenderPlugin::collect_lights(ECS::World &world, ECS::Entity entity) {
+    if (world.has<PointLight>(entity)) {
+      world.get_resource<SceneGraph>()->point_lights.push(*world.get<PointLight>(entity));
+    }
+
+    if (world.get<DirectLight>(entity)) {
+      world.get_resource<SceneGraph>()->direct_lights.push(*world.get<DirectLight>(entity));
+    }
+  }
+
   Maybe<App> App::make(const AppConfig &config) {
     Maybe window = SDLWindow::make(config.window_config);
     if (!window) {
@@ -18,7 +115,7 @@ namespace Flock {
       return {};
     }
 
-    Maybe renderer = Graphics::WebGPURenderer::make(*window, config.renderer_config);
+    Maybe renderer = WebGPURenderer::make(*window, config.renderer_config);
     if (!renderer) {
       LOG_ERR("Failed to create app: %s", "Renderer creation failed");
       return {};
@@ -50,74 +147,17 @@ namespace Flock {
     end();
   }
 
-  void App::collect_renderers(ECS::World &world, ECS::Entity entity) {
-    if (!world.get<ECS::MeshRenderer>(entity)) {
-      return;
-    }
-
-    if (!world.get_resource<ECS::RenderScene>()) {
-      return;
-    }
-
-    ECS::RenderCommand cmd{};
-    if (world.has<ECS::Transform>(entity)) {
-      cmd.transform = world.get<ECS::Transform>(entity)->to_matrix();
-    }
-
-    cmd.renderer = *world.get<ECS::MeshRenderer>(entity);
-    world.get_resource<ECS::RenderScene>()->opaque.push(cmd);
-  }
-
-  void App::collect_lights(ECS::World &world, ECS::Entity entity) {
-    if (!world.get_resource<ECS::RenderScene>()) {
-      return;
-    }
-
-    if (world.has<ECS::PointLight>(entity) && world.has<ECS::Transform>(entity)) {
-      Light light{};
-      auto  [intensity, range, falloff] = *world.get<ECS::PointLight>(entity);
-
-      light.position  = world.get<ECS::Transform>(entity)->position;
-      light.intensity = intensity;
-      light.range     = range;
-      light.falloff   = falloff;
-
-      world.get_resource<ECS::RenderScene>()->lights.push(light);
-    }
-
-    if (world.get<ECS::DirectLight>(entity)) {
-      Light light{};
-      auto  [direction, intensity, range] = *world.get<ECS::DirectLight>(entity);
-
-      light.position  = -direction.normalized();
-      light.intensity = intensity;
-      light.range     = range;
-      light.falloff   = 0.0f;
-
-      world.get_resource<ECS::RenderScene>()->lights.push(light);
-    }
-  }
-
   bool App::is_running() const {
     return !window_.should_close();
   }
 
   void App::start() {
+    current_world_.add_resource<SceneGraph>();
+    current_world_.add_resource<RenderResourceCache>();
+    current_world_.add_resource(Assets{asset_loader_});
+    current_world_.add_resource<Clock>();
+
     LOG_INF("%s", "Starting Application...");
-
-    current_world_.register_comps<
-      ECS::Transform,
-      ECS::PointLight,
-      ECS::DirectLight,
-      ECS::Camera,
-      ECS::MeshRenderer
-    >();
-
-    current_world_.add_resource<ECS::RenderScene>();
-    current_world_.add_resource<ECS::Camera>();
-    current_world_.add_system<ECS::MeshRenderer>(ECS::Stage::Update, collect_renderers);
-    current_world_.add_system<ECS::PointLight>(ECS::Stage::Update, collect_lights);
-    current_world_.add_system<ECS::DirectLight>(ECS::Stage::Update, collect_lights);
     current_world_.execute(ECS::Stage::Start);
   }
 
@@ -129,59 +169,26 @@ namespace Flock {
   void App::update() {
     Vec<OwnedRef<Event>> events = SDL::poll_events();
     window_.consume_events(events);
+
+    current_world_.get_resource<Clock>()->set_time_ns(Time::monotonic_now_ns());
     current_world_.execute(ECS::Stage::Update);
   }
 
   void App::render() {
+    current_world_.get_resource<RenderResourceCache>()->set_loader(asset_loader_);
+    current_world_.get_resource<RenderResourceCache>()->set_renderer(renderer_);
+    current_world_.get_resource<RenderResourceCache>()->collect();
+
     current_world_.execute(ECS::Stage::Render);
-    resource_cache_.set_loader(asset_loader_);
-    resource_cache_.set_renderer(renderer_);
 
-    ECS::Camera &         cam          = *current_world_.get_resource<ECS::Camera>();
-    ECS::RenderScene &    scene        = *current_world_.get_resource<ECS::RenderScene>();
-    Graphics::RenderScene render_scene = {};
-
-    f32 aspect_ratio = f32(window_.width()) / f32(window_.height());
-
-    render_scene.view = cam.transform.to_view_matrix();
-    if (cam.projection == Projection::Orthographic) {
-      render_scene.projection = Matrix4f::orthographic(cam.size, aspect_ratio, cam.near, cam.far);
-    } else {
-      render_scene.projection = Matrix4f::perspective(cam.fov_y, aspect_ratio, cam.near, cam.far);
+    if (window_.width() != prev_window_width_ || window_.height() != prev_window_height_) {
+      renderer_.resize_viewport(window_.width(), window_.height());
+      prev_window_width_  = window_.width();
+      prev_window_height_ = window_.height();
     }
 
-    for (auto [transform, renderer]: scene.opaque) {
-      Graphics::RenderCommand render_cmd{};
-
-      Material *material = asset_loader_.resolve(renderer.material);
-      if (!material) {
-        continue;
-      }
-
-      render_cmd.transform = transform;
-      render_cmd.mesh      = resource_cache_.resolve(renderer.mesh);
-      render_cmd.shader    = resource_cache_.resolve(material->shader);
-      render_cmd.color     = material->color;
-      render_cmd.roughness = material->roughness;
-      render_cmd.metallic  = material->metallic;
-      if (material->color_texture) {
-        render_cmd.color_texture = resource_cache_.resolve(material->color_texture.get());
-      }
-      if (material->roughness_texture) {
-        render_cmd.roughness_texture = resource_cache_.resolve(material->roughness_texture.get());
-      }
-      if (material->metallic_texture) {
-        render_cmd.metallic_texture = resource_cache_.resolve(material->metallic_texture.get());
-      }
-      if (material->normal_texture) {
-        render_cmd.normal_texture = resource_cache_.resolve(material->normal_texture.get());
-      }
-
-      render_scene.opaque_queue.push(render_cmd);
-    }
-
-    render_scene.lights = scene.lights;
-    renderer_.render(render_scene);
+    SceneGraph &scene = *current_world_.get_resource<SceneGraph>();
+    renderer_.render(scene);
     scene = {};
   }
 }

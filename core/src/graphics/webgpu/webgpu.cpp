@@ -113,7 +113,8 @@ namespace Flock::Graphics::WebGPU {
       return nullptr;
     }
 
-    bool is_surface_color_format_supported(WGPUSurface surface, WGPUAdapter adapter, TextureFormat format) {
+    [[maybe_unused]] bool is_surface_color_format_supported(WGPUSurface   surface, WGPUAdapter adapter,
+                                                            TextureFormat format) {
       WGPUSurfaceCapabilities caps{};
       wgpuSurfaceGetCapabilities(surface, adapter, &caps);
 
@@ -329,6 +330,11 @@ namespace Flock::Graphics::WebGPU {
     wgpuDeviceRelease(webgpu_device);
     wgpuAdapterRelease(webgpu_adapter);
     wgpuInstanceRelease(webgpu_instance);
+
+    webgpu_queue    = nullptr;
+    webgpu_device   = nullptr;
+    webgpu_adapter  = nullptr;
+    webgpu_instance = nullptr;
   }
 
   VertexLayout &VertexLayout::push(usize shader_location, VertexFormat format) {
@@ -373,18 +379,18 @@ namespace Flock::Graphics::WebGPU {
     return *this;
   }
 
-  BindGroupLayout &BindGroupLayout::texture_2d(usize slot, TextureSampleType sample_type) {
-    textures_2d.push({.binding = slot, .sample_type = sample_type, .vertex = true, .fragment = true});
+  BindGroupLayout &BindGroupLayout::texture(usize slot, TextureSampleType sample_type) {
+    textures.push({.binding = slot, .sample_type = sample_type, .vertex = true, .fragment = true});
     return *this;
   }
 
-  BindGroupLayout &BindGroupLayout::vs_texture_2d(usize slot, TextureSampleType sample_type) {
-    textures_2d.push({.binding = slot, .sample_type = sample_type, .vertex = true, .fragment = false});
+  BindGroupLayout &BindGroupLayout::vs_texture(usize slot, TextureSampleType sample_type) {
+    textures.push({.binding = slot, .sample_type = sample_type, .vertex = true, .fragment = false});
     return *this;
   }
 
-  BindGroupLayout &BindGroupLayout::fs_texture_2d(usize slot, TextureSampleType sample_type) {
-    textures_2d.push({.binding = slot, .sample_type = sample_type, .vertex = false, .fragment = true});
+  BindGroupLayout &BindGroupLayout::fs_texture(usize slot, TextureSampleType sample_type) {
+    textures.push({.binding = slot, .sample_type = sample_type, .vertex = false, .fragment = true});
     return *this;
   }
 
@@ -413,8 +419,8 @@ namespace Flock::Graphics::WebGPU {
     return false;
   }
 
-  bool BindGroupLayout::has_texture_2d(usize slot) const {
-    for (auto t: textures_2d) {
+  bool BindGroupLayout::has_texture(usize slot) const {
+    for (auto t: textures) {
       if (t.binding == slot) {
         return true;
       }
@@ -448,7 +454,7 @@ namespace Flock::Graphics::WebGPU {
       bind_group_entries.push(entry);
     }
 
-    for (auto [binding, sample_type, vertex, fragment]: textures_2d) {
+    for (auto [binding, sample_type, vertex, fragment]: textures) {
       WGPUBindGroupLayoutEntry entry{};
       entry.binding               = binding;
       entry.visibility            = WGPUShaderStage_Vertex * vertex | WGPUShaderStage_Fragment * fragment;
@@ -674,6 +680,7 @@ namespace Flock::Graphics::WebGPU {
       wgpuBindGroupLayoutRelease(l);
     }
 
+    wgpuPipelineLayoutRelease(layout);
     if (!pipeline) {
       return {};
     }
@@ -798,7 +805,7 @@ namespace Flock::Graphics::WebGPU {
     wgpuQueueWriteBuffer(webgpu_queue, (WGPUBuffer) webgpu_buffer_, offset, data, size);
   }
 
-  Maybe<Texture2D> Texture2D::target(const Surface &surface) {
+  Maybe<Texture> Texture::target(const Surface &surface) {
     WGPUSurfaceTexture result{};
     wgpuSurfaceGetCurrentTexture((WGPUSurface) surface.ptr(), &result);
     if (result.status != WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal) {
@@ -822,7 +829,7 @@ namespace Flock::Graphics::WebGPU {
       return {};
     }
 
-    Texture2DConfig config{
+    TextureConfig config{
       .width             = wgpuTextureGetWidth(target),
       .height            = wgpuTextureGetHeight(target),
       .format            = surface.color_format(),
@@ -834,19 +841,19 @@ namespace Flock::Graphics::WebGPU {
       .render            = true,
     };
 
-    Texture2D tex{};
+    Texture tex{};
     tex.webgpu_texture_      = target;
     tex.webgpu_texture_view_ = target_view;
     tex.config_              = config;
     return tex;
   }
 
-  Maybe<Texture2D> Texture2D::make(Texture2DConfig config) {
+  Maybe<Texture> Texture::make(TextureConfig config) {
     ASSERT(is_webgpu_initialized(), "WebGPU not initialized");
 
     WGPUTextureDescriptor desc{};
     desc.dimension     = WGPUTextureDimension_2D;
-    desc.size          = {.width = config.width, .height = config.height, .depthOrArrayLayers = 1};
+    desc.size          = {.width = config.width, .height = config.height, .depthOrArrayLayers = config.layer_count};
     desc.sampleCount   = config.multisample_count;
     desc.mipLevelCount = config.mip_level_count;
     desc.format        = (WGPUTextureFormat) config.format;
@@ -863,7 +870,7 @@ namespace Flock::Graphics::WebGPU {
     WGPUTextureViewDescriptor view_desc{};
     view_desc.aspect          = WGPUTextureAspect_All;
     view_desc.baseArrayLayer  = 0;
-    view_desc.arrayLayerCount = 1;
+    view_desc.arrayLayerCount = config.layer_count;
     view_desc.baseMipLevel    = 0;
     view_desc.mipLevelCount   = config.mip_level_count;
     view_desc.dimension       = WGPUTextureViewDimension_2D;
@@ -875,14 +882,14 @@ namespace Flock::Graphics::WebGPU {
       return {};
     }
 
-    Texture2D tex{};
+    Texture tex{};
     tex.webgpu_texture_      = texture;
     tex.webgpu_texture_view_ = view;
     tex.config_              = config;
     return tex;
   }
 
-  Texture2D::Texture2D(Texture2D &&other) noexcept {
+  Texture::Texture(Texture &&other) noexcept {
     webgpu_texture_            = other.webgpu_texture_;
     webgpu_texture_view_       = other.webgpu_texture_view_;
     config_                    = other.config_;
@@ -891,7 +898,7 @@ namespace Flock::Graphics::WebGPU {
     other.config_              = {};
   }
 
-  Texture2D &Texture2D::operator=(Texture2D &&other) noexcept {
+  Texture &Texture::operator=(Texture &&other) noexcept {
     if (this == &other) {
       return *this;
     }
@@ -913,7 +920,7 @@ namespace Flock::Graphics::WebGPU {
     return *this;
   }
 
-  Texture2D::~Texture2D() {
+  Texture::~Texture() {
     if (webgpu_texture_) {
       wgpuTextureRelease((WGPUTexture) webgpu_texture_);
     }
@@ -922,37 +929,45 @@ namespace Flock::Graphics::WebGPU {
     }
   }
 
-  void *Texture2D::ptr() const {
+  void *Texture::ptr() const {
     return webgpu_texture_;
   }
 
-  void *Texture2D::view() const {
+  void *Texture::view() const {
     return webgpu_texture_view_;
   }
 
-  u32 Texture2D::width() const {
+  u32 Texture::width() const {
     return config_.width;
   }
 
-  u32 Texture2D::height() const {
+  u32 Texture::height() const {
     return config_.height;
   }
 
-  u8 Texture2D::format_size() const {
+  u32 Texture::layer_count() const {
+    return config_.layer_count;
+  }
+
+  TextureFormat Texture::format() const {
+    return config_.format;
+  }
+
+  u8 Texture::format_size() const {
     return WebGPU::format_size(config_.format);
   }
 
-  u8 Texture2D::mip_level_count() const {
+  u8 Texture::mip_level_count() const {
     return config_.mip_level_count;
   }
 
-  void Texture2D::write(const void *data, Texture2DWriteConfig config) const {
+  void Texture::write(const void *pixel_data, TextureWriteConfig config) const {
     // Arguments telling which part of the texture we upload to
     // (together with the last argument of writeTexture)
     WGPUTexelCopyTextureInfo dest{};
     dest.texture  = (WGPUTexture) webgpu_texture_;
     dest.mipLevel = config.mip_level;
-    dest.origin   = {.x = config.origin_x, .y = config.origin_y, .z = 0};
+    dest.origin   = {.x = config.origin_x, .y = config.origin_y, .z = config.layer};
     dest.aspect   = WGPUTextureAspect_All;
 
     // Arguments telling how the C++ side pixel memory is laid out
@@ -975,7 +990,7 @@ namespace Flock::Graphics::WebGPU {
       .depthOrArrayLayers = 1,
     };
 
-    wgpuQueueWriteTexture(webgpu_queue, &dest, data, config.pixel_count * format_size(), &source, &write_size);
+    wgpuQueueWriteTexture(webgpu_queue, &dest, pixel_data, config.pixel_count * format_size(), &source, &write_size);
   }
 
   Maybe<Sampler> Sampler::make(SamplerConfig config) {
@@ -1031,20 +1046,15 @@ namespace Flock::Graphics::WebGPU {
     return webgpu_sampler_;
   }
 
-  Maybe<RenderView> RenderView::from_surface(const Surface &surface, RenderViewConfig config) {
+  Maybe<RenderView> RenderView::make(Texture &target, RenderViewConfig config) {
     ASSERT(is_webgpu_initialized(), "WebGPU not initialized");
     ASSERT(config.multisample_count == 1 || config.multisample_count == 4, "Multisample count not supported");
 
-    Maybe<Texture2D> target = Texture2D::target(surface);
-    if (!target) {
-      return {};
-    }
-
-    Maybe<Texture2D> depth = {};
+    Maybe<Texture> depth = {};
     if (config.depth_enabled) {
-      depth = Texture2D::make({
-        .width             = target->width(),
-        .height            = target->height(),
+      depth = Texture::make({
+        .width             = target.width(),
+        .height            = target.height(),
         .format            = config.depth_format,
         .multisample_count = config.multisample_count,
         .mip_level_count   = 1,
@@ -1056,12 +1066,12 @@ namespace Flock::Graphics::WebGPU {
       }
     }
 
-    Maybe<Texture2D> msaa = {};
+    Maybe<Texture> msaa = {};
     if (config.multisample_count > 1) {
-      msaa = Texture2D::make({
-        .width             = target->width(),
-        .height            = target->height(),
-        .format            = surface.color_format(),
+      msaa = Texture::make({
+        .width             = target.width(),
+        .height            = target.height(),
+        .format            = target.format(),
         .multisample_count = config.multisample_count,
         .mip_level_count   = 1,
         .render            = true,
@@ -1072,7 +1082,7 @@ namespace Flock::Graphics::WebGPU {
       }
     }
 
-    RenderView view(target.move());
+    RenderView view(target);
     if (config.depth_enabled) {
       view.depth_ = depth.move();
     }
@@ -1082,11 +1092,11 @@ namespace Flock::Graphics::WebGPU {
     return view;
   }
 
-  const Texture2D &RenderView::target() const {
-    return target_;
+  const Texture &RenderView::target() const {
+    return *target_;
   }
 
-  const Texture2D *RenderView::depth() const {
+  const Texture *RenderView::depth() const {
     if (depth_.has_value()) {
       return &depth_.get();
     }
@@ -1094,7 +1104,7 @@ namespace Flock::Graphics::WebGPU {
     return nullptr;
   }
 
-  const Texture2D *RenderView::msaa() const {
+  const Texture *RenderView::msaa() const {
     if (msaa_.has_value()) {
       return &msaa_.get();
     }
@@ -1114,7 +1124,6 @@ namespace Flock::Graphics::WebGPU {
     }
 
     ASSERT(layout.has_uniform(slot), "Slot does not exist");
-    ASSERT(size - offset == layout.uniforms[slot].size, "Size mismatch");
     uniforms.push({
       .binding = slot,
       .buffer  = &buffer,
@@ -1125,11 +1134,11 @@ namespace Flock::Graphics::WebGPU {
     return *this;
   }
 
-  BindGroup &BindGroup::texture_2d(usize slot, Texture2D &texture_2d) {
-    ASSERT(layout.has_texture_2d(slot), "Slot does not exist");
-    textures_2d.push({
-      .binding    = slot,
-      .texture_2d = &texture_2d,
+  BindGroup &BindGroup::texture(usize slot, Texture &texture) {
+    ASSERT(layout.has_texture(slot), "Slot does not exist");
+    textures.push({
+      .binding = slot,
+      .texture = &texture,
     });
 
     return *this;
@@ -1156,7 +1165,7 @@ namespace Flock::Graphics::WebGPU {
     }
 
     Vec<WGPUBindGroupEntry> entries{};
-    entries.reserve(uniforms.len() + textures_2d.len());
+    entries.reserve(uniforms.len() + textures.len() + samplers.len());
 
     for (auto [binding, buffer, offset, size]: uniforms) {
       WGPUBindGroupEntry entry{};
@@ -1167,7 +1176,7 @@ namespace Flock::Graphics::WebGPU {
       entries.push(entry);
     }
 
-    for (auto [binding, texture]: textures_2d) {
+    for (auto [binding, texture]: textures) {
       WGPUBindGroupEntry entry{};
       entry.binding     = binding;
       entry.textureView = (WGPUTextureView) texture->view();

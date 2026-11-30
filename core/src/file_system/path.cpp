@@ -198,10 +198,9 @@ namespace Flock::FileSystem {
       t.replace_all('\\', '/');
     }
 
-    usize i        = 0;
-    bool  is_alpha = (t[0] >= 'a' && t[0] <= 'z') || (t[0] >= 'A' && t[0] <= 'Z');
+    usize i = 0;
     if constexpr (WINDOWS) {
-      if (t.len() >= 2 && is_alpha && t[1] == ':') {
+      if (t.len() >= 2 && is_alpha(t[0]) && t[1] == ':') {
         root_ = t.get(0, 2).to_string();
         i     = 2;
         if (i < t.len() && t[i] == '/') {
@@ -228,7 +227,7 @@ namespace Flock::FileSystem {
       }
     }
 
-    usize dir = i;
+    usize dir = 1;
     while (i < t.len()) {
       auto j = t.findn('/', dir);
       if (!j) {

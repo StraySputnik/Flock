@@ -3,6 +3,7 @@
 #include "common.hpp"
 #include "asset/asset.hpp"
 #include "math/color.hpp"
+#include "math/transform.hpp"
 #include "math/vector.hpp"
 
 namespace Flock::Graphics {
@@ -50,6 +51,9 @@ namespace Flock::Graphics {
     FilterMode mag_filter    = FilterMode::Linear;
     FilterMode mipmap_filter = FilterMode::Linear;
     WrapMode   wrap_mode     = WrapMode::Repeat;
+
+    bool operator==(const Sampler &other) const;
+    bool operator!=(const Sampler &other) const;
   };
 
   struct FLK_API Texture2D {
@@ -64,25 +68,68 @@ namespace Flock::Graphics {
   };
 
   struct FLK_API Material {
-    AssetHandle<Shader>       shader            = {};
-    Color4u8                  color             = Color4u8::white();
-    f32                       roughness         = 0.5f;
-    f32                       metallic          = 0.2f;
-    Maybe<AssetHandle<Image>> color_texture     = {};
-    Maybe<AssetHandle<Image>> roughness_texture = {};
-    Maybe<AssetHandle<Image>> metallic_texture  = {};
-    Maybe<AssetHandle<Image>> normal_texture    = {};
-    Maybe<AssetHandle<Image>> texture0          = {};
-    Maybe<AssetHandle<Image>> texture1          = {};
-    Maybe<AssetHandle<Image>> texture2          = {};
-    Maybe<AssetHandle<Image>> texture3          = {};
+    AssetHandle<Shader> shader            = {};
+    Color4u8            color             = Color4u8::white();
+    f32                 roughness         = 0.5f;
+    f32                 metallic          = 0.2f;
+    Maybe<Texture>      color_texture     = {};
+    Maybe<Texture>      roughness_texture = {};
+    Maybe<Texture>      metallic_texture  = {};
+    Maybe<Texture>      normal_texture    = {};
+    Maybe<Texture>      texture0          = {};
+    Maybe<Texture>      texture1          = {};
+    Maybe<Texture>      texture2          = {};
+    Maybe<Texture>      texture3          = {};
   };
 
-  struct FLK_API Light {
-    Vector3f position  = Vector3f::zero();
-    f32      intensity = 0.0f;
-    f32      range     = 0.0f;
-    f32      falloff   = 0.0f;
+  struct FLK_API PointLight {
+    Vector3f position  = {};
+    Color3u8 color     = Color3u8::white();
+    f32      intensity = 1.0f;
+    f32      range     = 1.0f;
+    f32      falloff   = 1.0f;
+  };
+
+  struct FLK_API DirectLight {
+    Vector3f position  = {};
+    Vector3f direction = {};
+    Color3u8 color     = Color3u8::white();
+    f32      intensity = 1.0f;
+    f32      range     = 1.0f;
+  };
+
+  struct FLK_API AmbientLight {
+    Color3u8 color     = Color3u8(25, 25, 25);
+    f32      intensity = 1.0f;
+  };
+
+  struct FLK_API Camera {
+    Transform  transform  = {};
+    Projection projection = Projection::Perspective;
+    f32        near       = 0.1f;
+    f32        far        = 100.0f;
+
+    union {
+      f32 size;
+      f32 fov_y = 60.0f;
+    };
+
+    Matrix4f view_matrix() const {
+      return transform.view_matrix();
+    }
+
+    Matrix4f projection_matrix(f32 aspect_ratio) const {
+      if (projection == Projection::Perspective) {
+        return Matrix4f::perspective(fov_y, aspect_ratio, near, far);
+      }
+
+      return Matrix4f::orthographic(size, aspect_ratio, near, far);
+    }
+  };
+
+  struct FLK_API MeshRenderer {
+    AssetHandle<Mesh>     mesh     = {};
+    AssetHandle<Material> material = {};
   };
 }
 
@@ -94,5 +141,9 @@ namespace Flock {
   using Graphics::Shader;
   using Graphics::Material;
   using Graphics::Projection;
-  using Graphics::Light;
+  using Graphics::PointLight;
+  using Graphics::DirectLight;
+  using Graphics::AmbientLight;
+  using Graphics::Camera;
+  using Graphics::MeshRenderer;
 }

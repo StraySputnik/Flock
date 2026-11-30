@@ -214,7 +214,7 @@ namespace Flock::Graphics::WebGPU {
     bool  fragment = false;
   };
 
-  struct FLK_API Texture2DEntry {
+  struct FLK_API TextureEntry {
     usize             binding     = 0;
     TextureSampleType sample_type = TextureSampleType::Float;
     bool              vertex      = false;
@@ -228,24 +228,25 @@ namespace Flock::Graphics::WebGPU {
   };
 
   struct FLK_API BindGroupLayout {
-    Vec<UniformEntry>   uniforms    = {};
-    Vec<Texture2DEntry> textures_2d = {};
-    Vec<SamplerEntry>   samplers    = {};
+    Vec<UniformEntry> uniforms = {};
+    Vec<TextureEntry> textures = {};
+    Vec<SamplerEntry> samplers = {};
 
     BindGroupLayout &uniform(usize slot, usize size);
     BindGroupLayout &vs_uniform(usize slot, usize size);
     BindGroupLayout &fs_uniform(usize slot, usize size);
 
-    BindGroupLayout &texture_2d(usize slot, TextureSampleType sample_type = TextureSampleType::Float);
-    BindGroupLayout &vs_texture_2d(usize slot, TextureSampleType sample_type = TextureSampleType::Float);
-    BindGroupLayout &fs_texture_2d(usize slot, TextureSampleType sample_type = TextureSampleType::Float);
+    BindGroupLayout &texture(usize slot, TextureSampleType sample_type = TextureSampleType::Float);
+    BindGroupLayout &vs_texture(usize slot, TextureSampleType sample_type = TextureSampleType::Float);
+    BindGroupLayout &fs_texture(usize slot, TextureSampleType sample_type = TextureSampleType::Float);
 
     BindGroupLayout &sampler(usize slot);
     BindGroupLayout &vs_sampler(usize slot);
     BindGroupLayout &fs_sampler(usize slot);
 
     bool has_uniform(usize slot) const;
-    bool has_texture_2d(usize slot) const;
+    bool has_texture(usize slot) const;
+    bool has_texture_array(usize slot) const;
     bool has_sampler(usize slot) const;
 
     void *into_webgpu() const;
@@ -359,9 +360,10 @@ namespace Flock::Graphics::WebGPU {
     Buffer() = default;
   };
 
-  struct FLK_API Texture2DConfig {
+  struct FLK_API TextureConfig {
     u32           width             = 0;
     u32           height            = 0;
+    u32           layer_count       = 1;
     TextureFormat format            = TextureFormat::RGBA8UN;
     u8            multisample_count = 1;
     u8            mip_level_count   = 1;
@@ -371,7 +373,7 @@ namespace Flock::Graphics::WebGPU {
     bool          render            = false;
   };
 
-  struct FLK_API Texture2DWriteConfig {
+  struct FLK_API TextureWriteConfig {
     u32 pixel_count    = 0;
     u32 pixel_offset   = 0;
     u32 pixels_per_row = 0;
@@ -380,34 +382,37 @@ namespace Flock::Graphics::WebGPU {
     u32 aspect_x       = 0;
     u32 aspect_y       = 0;
     u8  mip_level      = 0;
+    u32 layer          = 0;
   };
 
-  class FLK_API Texture2D {
-    void *          webgpu_texture_      = nullptr;
-    void *          webgpu_texture_view_ = nullptr;
-    Texture2DConfig config_              = {};
+  class FLK_API Texture {
+    void *        webgpu_texture_      = nullptr;
+    void *        webgpu_texture_view_ = nullptr;
+    TextureConfig config_              = {};
 
   public:
-    static Maybe<Texture2D> target(const Surface &surface);
-    static Maybe<Texture2D> make(Texture2DConfig config);
+    static Maybe<Texture> target(const Surface &surface);
+    static Maybe<Texture> make(TextureConfig config);
 
-    Texture2D(const Texture2D &other) = delete;
-    Texture2D(Texture2D &&other) noexcept;
-    Texture2D &operator=(const Texture2D &other) = delete;
-    Texture2D &operator=(Texture2D &&other) noexcept;
-    ~Texture2D();
+    Texture(const Texture &other) = delete;
+    Texture(Texture &&other) noexcept;
+    Texture &operator=(const Texture &other) = delete;
+    Texture &operator=(Texture &&other) noexcept;
+    ~Texture();
 
     void *ptr() const;
     void *view() const;
 
-    u32  width() const;
-    u32  height() const;
-    u8   format_size() const;
-    u8   mip_level_count() const;
-    void write(const void *data, Texture2DWriteConfig config) const;
+    u32           width() const;
+    u32           height() const;
+    u32           layer_count() const;
+    TextureFormat format() const;
+    u8            format_size() const;
+    u8            mip_level_count() const;
+    void          write(const void *pixel_data, TextureWriteConfig config) const;
 
   private:
-    Texture2D() = default;
+    Texture() = default;
   };
 
   struct FLK_API SamplerConfig {
@@ -445,20 +450,20 @@ namespace Flock::Graphics::WebGPU {
   };
 
   class FLK_API RenderView {
-    Texture2D        target_;
-    Maybe<Texture2D> depth_ = {};
-    Maybe<Texture2D> msaa_  = {};
+    Texture *      target_;
+    Maybe<Texture> depth_ = {};
+    Maybe<Texture> msaa_  = {};
 
   public:
-    static Maybe<RenderView> from_surface(const Surface &surface, RenderViewConfig config);
+    static Maybe<RenderView> make(Texture &target, RenderViewConfig config);
 
-    const Texture2D &target() const;
-    const Texture2D *depth() const;
-    const Texture2D *msaa() const;
+    const Texture &target() const;
+    const Texture *depth() const;
+    const Texture *msaa() const;
 
   private:
-    explicit RenderView(Texture2D &&target) : target_(std::move(target)) {
-    };
+    explicit RenderView(Texture &target) : target_(&target) {
+    }
   };
 
   struct FLK_API BufferUniform {
@@ -468,9 +473,9 @@ namespace Flock::Graphics::WebGPU {
     usize   size    = 0;
   };
 
-  struct FLK_API Texture2DUniform {
-    usize      binding    = 0;
-    Texture2D *texture_2d = nullptr;
+  struct FLK_API TextureUniform {
+    usize    binding = 0;
+    Texture *texture = nullptr;
   };
 
   struct FLK_API SamplerUniform {
@@ -479,14 +484,14 @@ namespace Flock::Graphics::WebGPU {
   };
 
   struct FLK_API BindGroup {
-    BindGroupLayout       layout      = {};
-    Vec<BufferUniform>    uniforms    = {};
-    Vec<Texture2DUniform> textures_2d = {};
-    Vec<SamplerUniform>   samplers    = {};
+    BindGroupLayout     layout   = {};
+    Vec<BufferUniform>  uniforms = {};
+    Vec<TextureUniform> textures = {};
+    Vec<SamplerUniform> samplers = {};
 
     static BindGroup begin(const BindGroupLayout &layout);
     BindGroup &      uniform(usize slot, Buffer &buffer, usize offset = 0, usize size = 0);
-    BindGroup &      texture_2d(usize slot, Texture2D &texture_2d);
+    BindGroup &      texture(usize slot, Texture &texture);
     BindGroup &      sampler(usize slot, Sampler &sampler);
 
     void *into_webgpu() const;

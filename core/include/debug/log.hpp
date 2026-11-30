@@ -18,7 +18,7 @@ namespace Flock::Debug {
   constexpr auto ANSI_RESET  = "\033[0m";
 
 #ifdef PLATFORM_WINDOWS
-  void enable_ansi() {
+  inline void enable_ansi() {
     static bool ansi_enabled = false;
     if (ansi_enabled) {
       return;

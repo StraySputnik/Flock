@@ -148,7 +148,7 @@ namespace Flock {
 
     void sort() {
       // TODO: Implement sorting
-      PANIC;
+      UNIMPLEMENTED();
     }
 
     void fill(const T &value) {
@@ -159,12 +159,12 @@ namespace Flock {
 
     Maybe<usize> rfindn(const T &value, usize n) const {
       for (usize i = N - 1; i != static_cast<usize>(0) - 1; i--) {
-        if (array_[i] == value && n != 0) {
-          n--;
-        }
-
         if (array_[i] == value && n == 0) {
           return i;
+        }
+
+        if (array_[i] == value && n != 0) {
+          n--;
         }
       }
 
@@ -173,12 +173,12 @@ namespace Flock {
 
     Maybe<usize> findn(const T &value, usize n) const {
       for (usize i = 0; i < N; i++) {
-        if (array_[i] == value && n != 0) {
-          n--;
-        }
-
         if (array_[i] == value && n == 0) {
           return i;
+        }
+
+        if (array_[i] == value && n != 0) {
+          n--;
         }
       }
 

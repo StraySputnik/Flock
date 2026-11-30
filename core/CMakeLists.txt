@@ -12,13 +12,6 @@ add_library(
         src/collect/string.cpp
         include/hash.hpp
         include/collect/hash_map.hpp
-        include/ecs/storage.hpp
-        include/ecs/registry.hpp
-        src/ecs/registry.cpp
-        include/ecs/schedule.hpp
-        src/ecs/schedule.cpp
-        include/ecs/world.hpp
-        src/ecs/world.cpp
         include/app.hpp
         src/app.cpp
         include/platform/window.hpp
@@ -53,8 +46,6 @@ add_library(
         include/serial/json/json_serial.hpp
         src/serial/json/json_serial.cpp
         include/collect/array.hpp
-        include/ecs/ecs_common.hpp
-        include/ecs/ecs_graphics.hpp
         include/asset/loader.hpp
         src/asset/loader.cpp
         include/random.hpp
@@ -65,10 +56,13 @@ add_library(
         src/graphics/webgpu/webgpu.cpp
         src/graphics/graphics.cpp
         src/graphics/renderer.cpp
+        include/ecs/ecs.hpp
+        src/ecs/ecs.cpp
+        include/math/transform.hpp
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/include)
-target_compile_definitions(${PROJECT_NAME} PUBLIC FLK_SHARED_BUILD)
+target_compile_definitions(${PROJECT_NAME} PRIVATE FLK_SHARED_BUILD)
 
 set(DAWN_FETCH_DEPENDENCIES ON CACHE BOOL "" FORCE)
 set(DAWN_BUILD_SAMPLES OFF CACHE BOOL "" FORCE)
@@ -78,9 +72,16 @@ set(TINT_BUILD_CMD_TOOLS OFF CACHE BOOL "" FORCE)
 set(TINT_BUILD_IR_BINARY OFF CACHE BOOL "" FORCE)
 set(DAWN_USE_GLFW OFF CACHE BOOL "" FORCE)
 
+CPMAddPackage(
+        NAME dawn
+        GITHUB_REPOSITORY google/dawn
+        GIT_TAG v20261120.121236
+        GIT_SHALLOW TRUE
+        GIT_SUBMODULES ""
+)
+
 CPMAddPackage("gh:libsdl-org/SDL#release-3.4.18")
 CPMAddPackage("gh:tinyobjloader/tinyobjloader#release")
-CPMAddPackage("gh:google/dawn#v20261120.121236")
 target_link_libraries(${PROJECT_NAME} PUBLIC SDL3::SDL3 stbi tinyobjloader_c dawn::webgpu_dawn)
 
 set(SANITIZER OFF)

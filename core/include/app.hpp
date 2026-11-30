@@ -2,28 +2,97 @@
 
 #include "common.hpp"
 #include "asset/loader.hpp"
-#include "ecs/world.hpp"
+#include "ecs/ecs.hpp"
 #include "graphics/webgpu_renderer.hpp"
 #include "platform/sdl_window.hpp"
 #include "platform/window.hpp"
 
 namespace Flock {
+  class App;
+
+  class FLK_API Assets {
+    AssetLoader *asset_loader_ = nullptr;
+
+  public:
+    Assets() = default;
+
+    explicit Assets(AssetLoader &loader) : asset_loader_(&loader) {
+    }
+
+    template<typename T>
+    T *resolve(AssetHandle<T> handle) {
+      if (!asset_loader_) {
+        return nullptr;
+      }
+
+      return asset_loader_->resolve(handle);
+    }
+  };
+
+  class FLK_API Clock {
+    i64 start_time_ns_   = 0;
+    i64 prev_time_ns_    = 0;
+    i64 current_time_ns_ = 0;
+
+  public:
+    f32 time() const;
+    f32 delta_time() const;
+
+    void reset();
+    void set_time_ns(i64 time);
+  };
+
+  class FLK_API Plugin {
+  public:
+    virtual ~Plugin() = default;
+
+    virtual void build(App &app) = 0;
+  };
+
+  class FLK_API RenderPlugin : public Plugin {
+  public:
+    void build(App &app) override;
+
+  private:
+    static void collect_renderers(ECS::World &world, ECS::Entity entity);
+    static void collect_lights(ECS::World &world, ECS::Entity entity);
+  };
+
   struct FLK_API AppConfig {
-    String                   asset_path      = String("../../assets/");
-    WindowConfig             window_config   = {};
-    Graphics::RendererConfig renderer_config = {};
+    String       asset_path      = String("../../assets/");
+    WindowConfig window_config   = {};
+    RenderConfig renderer_config = {};
   };
 
   class FLK_API App {
-    AppConfig                config_        = {};
-    ECS::World               current_world_ = {};
-    Asset::Loader            asset_loader_;
-    SDLWindow                window_;
-    Graphics::WebGPURenderer renderer_;
-    Graphics::ResourceCache  resource_cache_ = {};
+    AppConfig      config_        = {};
+    ECS::World     current_world_ = {};
+    Asset::Loader  asset_loader_;
+    SDLWindow      window_;
+    WebGPURenderer renderer_;
+    u32            prev_window_width_  = 0;
+    u32            prev_window_height_ = 0;
 
   public:
     static Maybe<App> make(const AppConfig &config);
+
+    template<typename... Args>
+    App &register_comps() {
+      current_world_.register_comps<Args...>();
+      return *this;
+    }
+
+    template<typename T>
+    App &register_comp() {
+      current_world_.register_comp<T>();
+      return *this;
+    }
+
+    template<typename T>
+    App &add_resource(const T &resource = {}) {
+      current_world_.add_resource<T>(resource);
+      return *this;
+    }
 
     template<typename... Args>
     App &add_system(ECS::Stage stage, ECS::SysFunc system) {
@@ -40,16 +109,26 @@ namespace Flock {
     App &add_system(ECS::Stage stage, ECS::WorldSysFunc system);
     App &add_system(ECS::Stage stage, ECS::MutWorldSysFunc system);
 
+    template<typename... Args>
+    App &add_plugins() {
+      (add_plugin<Args>, ...);
+      return *this;
+    }
+
+    template<typename T>
+    App &add_plugin() {
+      T plugin{};
+      plugin.build(*this);
+      return *this;
+    }
+
     void run();
 
   private:
-    static void collect_renderers(ECS::World &world, ECS::Entity entity);
-    static void collect_lights(ECS::World &world, ECS::Entity entity);
-
     explicit App(
-      AssetLoader &&             asset_loader,
-      SDLWindow &&               window,
-      Graphics::WebGPURenderer &&renderer
+      AssetLoader &&   asset_loader,
+      SDLWindow &&     window,
+      WebGPURenderer &&renderer
     ) : asset_loader_(std::move(asset_loader)),
         window_(std::move(window)),
         renderer_(std::move(renderer)) {
