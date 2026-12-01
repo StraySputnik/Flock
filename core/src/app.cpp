@@ -50,9 +50,9 @@ namespace Flock {
       return;
     }
 
-    Assets &             assets   = *world.get_resource<Assets>();
+    Assets              &assets   = *world.get_resource<Assets>();
     RenderResourceCache &cache    = *world.get_resource<RenderResourceCache>();
-    MeshRenderer &       renderer = *world.get<MeshRenderer>(entity);
+    MeshRenderer        &renderer = *world.get<MeshRenderer>(entity);
 
     if (!assets.resolve(renderer.material)) {
       // TODO: Set to invalid material

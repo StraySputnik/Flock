@@ -1,6 +1,5 @@
 #include "collect/string.hpp"
 
-#include <cctype>
 #include <cstring>
 
 namespace Flock {
@@ -245,7 +244,7 @@ namespace Flock {
     bool neg  = false;
     i32  i    = 0;
 
-    if (len_ > i + 2) {
+    if (len_ > i + 1) {
       if (ptr_[i] == '-') {
         neg = true;
         i++;
@@ -285,8 +284,6 @@ namespace Flock {
   }
 
   Maybe<f64> StringSlice::to_f64() const {
-    // TODO: exponent notation
-
     auto parse_digit = [](char c) -> Maybe<u8> {
       if (is_numeric(c)) {
         return c - '0';
@@ -298,12 +295,26 @@ namespace Flock {
     f64   num           = 0;
     bool  decimal       = false;
     bool  neg           = false;
+    bool  has_exp       = false;
+    i64   exp           = 0;
     usize decimal_count = 1;
 
     for (usize i = 0; i < len_; i++) {
       if (ptr_[i] == '.') {
         decimal = true;
         continue;
+      }
+
+      if (to_lowercase(ptr_[i]) == 'e') {
+        has_exp = true;
+        StringSlice s(ptr_ + i + 1, len_ - i - 1);
+        Maybe n = s.to_i64();
+        if (!n) {
+          return {};
+        }
+
+        exp = n.get();
+        break;
       }
 
       if (ptr_[i] == '-' && i == 0) {
@@ -338,7 +349,23 @@ namespace Flock {
       num += n;
     }
 
-    return neg ? -num : num;
+    if (neg) {
+      num = -num;
+    }
+
+    if (has_exp) {
+      while (exp > 0) {
+        num *= 10.0;
+        exp--;
+      }
+
+      while (exp < 0) {
+        num *= 0.1;
+        exp++;
+      }
+    }
+
+    return num;
   }
 
   String::String() {

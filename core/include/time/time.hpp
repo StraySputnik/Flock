@@ -26,14 +26,14 @@ namespace Flock::Time {
   constexpr u8 FRIDAY    = 5;
   constexpr u8 SATURDAY  = 6;
 
-  constexpr const char *WEEK_DAYS[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+  constexpr const char *WEEK_DAYS[7] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
 
-  u8 FLK_API   days_in_month(u8 month, bool leap_year = false);
+  u8   FLK_API days_in_month(u8 month, bool leap_year = false);
   bool FLK_API is_leap_year(i32 year);
-  i32 FLK_API  days_in_year(i32 year);
-  i64 FLK_API  unix_now();
-  u64 FLK_API  realtime_now_ns();
-  u64 FLK_API  monotonic_now_ns();
+  i32  FLK_API days_in_year(i32 year);
+  i64  FLK_API unix_now();
+  u64  FLK_API realtime_now_ns();
+  u64  FLK_API monotonic_now_ns();
 
   struct FLK_API DateAndTime {
     u16 year = 0;

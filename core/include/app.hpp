@@ -44,8 +44,7 @@ namespace Flock {
 
   class FLK_API Plugin {
   public:
-    virtual ~Plugin() = default;
-
+    virtual ~Plugin()            = default;
     virtual void build(App &app) = 0;
   };
 
@@ -55,7 +54,7 @@ namespace Flock {
 
   private:
     static void collect_renderers(ECS::World &world, ECS::Entity entity);
-    static void collect_lights(ECS::World &world, ECS::Entity entity);
+    static void collect_lights   (ECS::World &world, ECS::Entity entity);
   };
 
   struct FLK_API AppConfig {
@@ -126,13 +125,13 @@ namespace Flock {
 
   private:
     explicit App(
-      AssetLoader &&   asset_loader,
-      SDLWindow &&     window,
+      AssetLoader    &&asset_loader,
+      SDLWindow      &&window,
       WebGPURenderer &&renderer
     ) : asset_loader_(std::move(asset_loader)),
         window_(std::move(window)),
-        renderer_(std::move(renderer)) {
-    }
+        renderer_(std::move(renderer))
+    {}
 
     bool is_running() const;
 

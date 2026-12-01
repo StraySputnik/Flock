@@ -1,13 +1,15 @@
 # Jetbrains shit
 .idea/
 
+# VS Code shit
+.vscode
+
 # macOS shit
 .DS_Store
 **/.DS_Store
 
 # CMake scheiße
-cmake-build-debug/
-cmake-build-release/
+build/
 Testing/
 **/Testing/
 
