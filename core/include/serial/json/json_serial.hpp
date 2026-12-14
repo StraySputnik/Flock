@@ -21,9 +21,9 @@ namespace Flock::Serial::JSON {
     bool serialize(const String &key, i32 &value) override;
     bool serialize(const String &key, f32 &value) override;
     bool serialize(const String &key, String &value) override;
-    bool serialize(const String &key, Vector2f &value) override;
-    bool serialize(const String &key, Vector3f &value) override;
-    bool serialize(const String &key, Vector4f &value) override;
+    bool serialize(const String &key, Vec2f &value) override;
+    bool serialize(const String &key, Vec3f &value) override;
+    bool serialize(const String &key, Vec4f &value) override;
     bool serialize(const String &key, Color3u8 &value) override;
     bool serialize(const String &key, Color4u8 &value) override;
 
@@ -48,10 +48,10 @@ namespace Flock::Serial::JSON {
     bool serialize(const String &key, i32 &value) override;
     bool serialize(const String &key, f32 &value) override;
     bool serialize(const String &key, String &value) override;
-    bool serialize(const String &key, Vector2f &value) override;
-    bool serialize(const String &key, Vector3f &value) override;
-    bool serialize(const String &key, Vector4f &value) override;
+    bool serialize(const String &key, Vec2f &value) override;
+    bool serialize(const String &key, Vec3f &value) override;
+    bool serialize(const String &key, Vec4f &value) override;
     bool serialize(const String &key, Color3u8 &value) override;
     bool serialize(const String &key, Color4u8 &value) override;
   };
-}
+} // namespace Flock::Serial::JSON

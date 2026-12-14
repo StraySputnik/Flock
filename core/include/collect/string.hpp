@@ -55,7 +55,7 @@ namespace Flock {
     template<typename Pred>
     Vec<StringSlice> split_by(Pred &&pred) const {
       Vec<StringSlice> parts = {};
-      const char *     ptr   = ptr_;
+      const char      *ptr   = ptr_;
       usize            len   = 0;
 
       for (usize i = 0; i < len_; i++) {
@@ -101,9 +101,9 @@ namespace Flock {
     usize       len() const;
     usize       size() const;
     usize       capacity() const;
-    Allocator * allocator() const;
+    Allocator  *allocator() const;
     bool        is_empty() const;
-    char *      ptr();
+    char       *ptr();
     const char *ptr() const;
     const char *c_str() const;
 
@@ -186,8 +186,8 @@ namespace Flock {
 
     operator StringSlice() const;
 
-    char *      begin();
-    char *      end();
+    char       *begin();
+    char       *end();
     const char *begin() const;
     const char *end() const;
 
@@ -212,4 +212,4 @@ namespace Flock {
   FLK_API String to_string(f32 value);
   FLK_API String to_string(i64 value);
   FLK_API String to_string(f64 value);
-}
+} // namespace Flock

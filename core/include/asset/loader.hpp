@@ -5,7 +5,7 @@
 #include "debug/log.hpp"
 #include "file_system/path.hpp"
 #include "graphics/graphics.hpp"
-#include "math/vector.hpp"
+#include "math/vec.hpp"
 
 namespace Flock::Asset {
   class FLK_API Loader {
@@ -18,7 +18,7 @@ namespace Flock::Asset {
 
     struct Asset {
       AssetType type = AssetType::Mesh;
-      void *    data = nullptr;
+      void     *data = nullptr;
     };
 
     Filepath                        asset_dir_        = {};
@@ -59,11 +59,11 @@ namespace Flock::Asset {
 
       void *data_ptr = alloc(asset_allocators_[asset_type_of<T>()], sizeof(T), alignof(T));
       ASSERT(data_ptr, "Allocation failed");
-      new(data_ptr) T(data.move());
+      new (data_ptr) T(data.move());
 
       const Asset asset{
-        .type = asset_type_of<T>(),
-        .data = data_ptr,
+          .type = asset_type_of<T>(),
+          .data = data_ptr,
       };
 
       Handle<T> handle(asset_path.to_string().c_str());
@@ -122,13 +122,7 @@ namespace Flock::Asset {
           continue;
         }
 
-        asset.data = realloc_to(
-          asset_allocators_[asset.type],
-          allocator, asset.data,
-          sizeof(T),
-          sizeof(T),
-          alignof(T)
-        );
+        asset.data = realloc_to(asset_allocators_[asset.type], allocator, asset.data, sizeof(T), sizeof(T), alignof(T));
 
         ASSERT(asset.data, "Allocation failed");
       }
@@ -161,7 +155,7 @@ namespace Flock::Asset {
 
     Loader() = default;
   };
-}
+} // namespace Flock::Asset
 
 namespace Flock {
   using AssetLoader = Asset::Loader;

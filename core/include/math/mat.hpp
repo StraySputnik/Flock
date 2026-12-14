@@ -7,15 +7,13 @@
 
 namespace Flock::Math {
   template<typename T>
-  struct Matrix4 {
+  struct Mat4x4 {
     T m[4][4] = {};
 
-    static Matrix4 zero() {
-      return {};
-    }
+    static Mat4x4 zero() { return {}; }
 
-    static Matrix4 identity() {
-      Matrix4 mat{};
+    static Mat4x4 identity() {
+      Mat4x4 mat{};
       for (u8 i = 0; i < 4; i++) {
         mat.get(i, i) = 1;
       }
@@ -23,29 +21,27 @@ namespace Flock::Math {
       return mat;
     }
 
-    static Matrix4 translation(T x, T y, T z) {
-      Matrix4 mat   = identity();
+    static Mat4x4 translation(T x, T y, T z) {
+      Mat4x4 mat    = identity();
       mat.get(3, 0) = x;
       mat.get(3, 1) = y;
       mat.get(3, 2) = z;
       return mat;
     }
 
-    static Matrix4 scale(T x, T y, T z) {
-      Matrix4 mat   = identity();
+    static Mat4x4 scale(T x, T y, T z) {
+      Mat4x4 mat    = identity();
       mat.get(0, 0) = x;
       mat.get(1, 1) = y;
       mat.get(2, 2) = z;
       return mat;
     }
 
-    static Matrix4 rotation(T x, T y, T z) {
-      return rotation_y(y) * rotation_x(x) * rotation_z(z);
-    }
+    static Mat4x4 rotation(T x, T y, T z) { return rotation_y(y) * rotation_x(x) * rotation_z(z); }
 
-    static Matrix4 rotation_x(T angle_degrees) {
-      Matrix4 mat   = identity();
-      T       rad   = angle_degrees * DEG_TO_RAD;
+    static Mat4x4 rotation_x(T angle_degrees) {
+      Mat4x4 mat    = identity();
+      T      rad    = angle_degrees * DEG_TO_RAD;
       mat.get(1, 1) = cosf(rad);
       mat.get(2, 2) = cosf(rad);
       mat.get(1, 2) = sinf(rad);
@@ -53,9 +49,9 @@ namespace Flock::Math {
       return mat;
     }
 
-    static Matrix4 rotation_y(T angle_degrees) {
-      Matrix4 mat   = identity();
-      T       rad   = angle_degrees * DEG_TO_RAD;
+    static Mat4x4 rotation_y(T angle_degrees) {
+      Mat4x4 mat    = identity();
+      T      rad    = angle_degrees * DEG_TO_RAD;
       mat.get(0, 0) = cosf(rad);
       mat.get(2, 2) = cosf(rad);
       mat.get(0, 2) = -sinf(rad);
@@ -63,9 +59,9 @@ namespace Flock::Math {
       return mat;
     }
 
-    static Matrix4 rotation_z(T angle_degrees) {
-      Matrix4 mat   = identity();
-      T       rad   = angle_degrees * DEG_TO_RAD;
+    static Mat4x4 rotation_z(T angle_degrees) {
+      Mat4x4 mat    = identity();
+      T      rad    = angle_degrees * DEG_TO_RAD;
       mat.get(0, 0) = cosf(rad);
       mat.get(1, 1) = cosf(rad);
       mat.get(0, 1) = sinf(rad);
@@ -73,8 +69,8 @@ namespace Flock::Math {
       return mat;
     }
 
-    static Matrix4 orthographic(const T left, const T right, const T bottom, const T top, const T near, const T far) {
-      Matrix4 m   = Matrix4::identity();
+    static Mat4x4 orthographic(const T left, const T right, const T bottom, const T top, const T near, const T far) {
+      Mat4x4 m    = Mat4x4::identity();
       m.get(0, 0) = 2.0 / (right - left);
       m.get(1, 1) = 2.0 / (top - bottom);
       m.get(2, 2) = 1.0 / (far - near);
@@ -84,13 +80,13 @@ namespace Flock::Math {
       return m;
     }
 
-    static Matrix4 orthographic(const T size, const T aspect_ratio, const T near, const T far) {
+    static Mat4x4 orthographic(const T size, const T aspect_ratio, const T near, const T far) {
       return orthographic(-size * aspect_ratio, size * aspect_ratio, -size, size, near, far);
     }
 
-    static Matrix4 perspective(const T fov_degrees, const T aspect_ratio, const T near, const T far) {
+    static Mat4x4 perspective(const T fov_degrees, const T aspect_ratio, const T near, const T far) {
       const T t   = 1.0 / tanf(fov_degrees * DEG_TO_RAD * 0.5);
-      Matrix4 m   = Matrix4::zero();
+      Mat4x4  m   = Mat4x4::zero();
       m.get(0, 0) = t / aspect_ratio;
       m.get(1, 1) = t;
       m.get(2, 2) = far / (far - near);
@@ -99,9 +95,9 @@ namespace Flock::Math {
       return m;
     }
 
-    Matrix4() = default;
+    Mat4x4() = default;
 
-    explicit Matrix4(T array[16]) {
+    explicit Mat4x4(T array[16]) {
       for (u8 col = 0; col < 4; col++) {
         for (u8 row = 0; row < 4; row++) {
           m[col][row] = array[col * 4 + row];
@@ -121,8 +117,8 @@ namespace Flock::Math {
       return m[col][row];
     }
 
-    Matrix4 &transpose() {
-      Matrix4 mat = *this;
+    Mat4x4 &transpose() {
+      Mat4x4 mat = *this;
       for (u8 col = 0; col < 4; col++) {
         for (u8 row = 0; row < 4; row++) {
           get(row, col) = mat.get(col, row);
@@ -132,8 +128,8 @@ namespace Flock::Math {
       return *this;
     }
 
-    Matrix4 transposed() const {
-      Matrix4 mat{};
+    Mat4x4 transposed() const {
+      Mat4x4 mat{};
       for (u8 col = 0; col < 4; col++) {
         for (u8 row = 0; row < 4; row++) {
           mat.get(row, col) = get(col, row);
@@ -171,9 +167,9 @@ namespace Flock::Math {
       }
 
       T determinant = 0;
-      determinant   += sub[0][0] * (sub[1][1] * sub[2][2] - sub[1][2] * sub[2][1]);
-      determinant   -= sub[0][1] * (sub[1][0] * sub[2][2] - sub[1][2] * sub[2][0]);
-      determinant   += sub[0][2] * (sub[1][0] * sub[2][1] - sub[1][1] * sub[2][0]);
+      determinant += sub[0][0] * (sub[1][1] * sub[2][2] - sub[1][2] * sub[2][1]);
+      determinant -= sub[0][1] * (sub[1][0] * sub[2][2] - sub[1][2] * sub[2][0]);
+      determinant += sub[0][2] * (sub[1][0] * sub[2][1] - sub[1][1] * sub[2][0]);
       return determinant;
     }
 
@@ -188,8 +184,8 @@ namespace Flock::Math {
       return deter;
     }
 
-    Matrix4 adjugate() const {
-      Matrix4 adj{};
+    Mat4x4 adjugate() const {
+      Mat4x4 adj{};
       for (u8 col = 0; col < 4; col++) {
         for (u8 row = 0; row < 4; row++) {
           adj.get(row, col) = determinant_of(row, col);
@@ -200,7 +196,7 @@ namespace Flock::Math {
         u8  row  = i % 4;
         u8  col  = i / 4;
         i32 sign = col % 2 == 0 ? 1 : -1;
-        sign     *= i % 2 == 0 ? 1 : -1;
+        sign *= i % 2 == 0 ? 1 : -1;
 
         adj.get(row, col) *= sign;
       }
@@ -209,7 +205,7 @@ namespace Flock::Math {
       return adj;
     }
 
-    Matrix4 inverse() const {
+    Mat4x4 inverse() const {
       T deter = determinant();
       if (deter == 0) {
         return identity();
@@ -218,8 +214,8 @@ namespace Flock::Math {
       return adjugate() * (1 / deter);
     }
 
-    Matrix4 operator+(const Matrix4 &other) const {
-      Matrix4 mat{};
+    Mat4x4 operator+(const Mat4x4 &other) const {
+      Mat4x4 mat{};
       for (u8 col = 0; col < 4; col++) {
         for (u8 row = 0; row < 4; row++) {
           mat.get(row, col) = get(row, col) + other.get(row, col);
@@ -229,8 +225,8 @@ namespace Flock::Math {
       return mat;
     }
 
-    Matrix4 operator-(const Matrix4 &other) const {
-      Matrix4 mat{};
+    Mat4x4 operator-(const Mat4x4 &other) const {
+      Mat4x4 mat{};
       for (u8 col = 0; col < 4; col++) {
         for (u8 row = 0; row < 4; row++) {
           mat.get(row, col) = get(row, col) - other.get(row, col);
@@ -240,8 +236,8 @@ namespace Flock::Math {
       return mat;
     }
 
-    Matrix4 operator*(const Matrix4 &other) const {
-      Matrix4 mat{};
+    Mat4x4 operator*(const Mat4x4 &other) const {
+      Mat4x4 mat{};
       for (u8 col = 0; col < 4; col++) {
         for (u8 row = 0; row < 4; row++) {
           for (u8 n = 0; n < 4; n++) {
@@ -253,12 +249,10 @@ namespace Flock::Math {
       return mat;
     }
 
-    Matrix4 operator/(const Matrix4 &other) const {
-      return *this * other.inverse();
-    }
+    Mat4x4 operator/(const Mat4x4 &other) const { return *this * other.inverse(); }
 
-    Matrix4 operator+(T other) const {
-      Matrix4 mat{};
+    Mat4x4 operator+(T other) const {
+      Mat4x4 mat{};
       for (u8 col = 0; col < 4; col++) {
         for (u8 row = 0; row < 4; row++) {
           mat.get(row, col) = get(row, col) + other;
@@ -268,8 +262,8 @@ namespace Flock::Math {
       return mat;
     }
 
-    Matrix4 operator-(T other) const {
-      Matrix4 mat{};
+    Mat4x4 operator-(T other) const {
+      Mat4x4 mat{};
       for (u8 col = 0; col < 4; col++) {
         for (u8 row = 0; row < 4; row++) {
           mat.get(row, col) = get(row, col) - other;
@@ -279,8 +273,8 @@ namespace Flock::Math {
       return mat;
     }
 
-    Matrix4 operator*(T other) const {
-      Matrix4 mat{};
+    Mat4x4 operator*(T other) const {
+      Mat4x4 mat{};
       for (u8 col = 0; col < 4; col++) {
         for (u8 row = 0; row < 4; row++) {
           mat.get(row, col) = get(row, col) * other;
@@ -290,8 +284,8 @@ namespace Flock::Math {
       return mat;
     }
 
-    Matrix4 operator/(T other) const {
-      Matrix4 mat{};
+    Mat4x4 operator/(T other) const {
+      Mat4x4 mat{};
       for (u8 col = 0; col < 4; col++) {
         for (u8 row = 0; row < 4; row++) {
           mat.get(row, col) = get(row, col) / other;
@@ -301,47 +295,47 @@ namespace Flock::Math {
       return mat;
     }
 
-    Matrix4 &operator+=(const Matrix4 &other) {
+    Mat4x4 &operator+=(const Mat4x4 &other) {
       *this = *this + other;
       return *this;
     }
 
-    Matrix4 &operator-=(const Matrix4 &other) {
+    Mat4x4 &operator-=(const Mat4x4 &other) {
       *this = *this - other;
       return *this;
     }
 
-    Matrix4 &operator*=(const Matrix4 &other) {
+    Mat4x4 &operator*=(const Mat4x4 &other) {
       *this = *this * other;
       return *this;
     }
 
-    Matrix4 &operator/=(const Matrix4 &other) {
+    Mat4x4 &operator/=(const Mat4x4 &other) {
       *this = *this / other;
       return *this;
     }
 
-    Matrix4 &operator+=(T other) {
+    Mat4x4 &operator+=(T other) {
       *this = *this + other;
       return *this;
     }
 
-    Matrix4 &operator-=(T other) {
+    Mat4x4 &operator-=(T other) {
       *this = *this - other;
       return *this;
     }
 
-    Matrix4 &operator*=(T other) {
+    Mat4x4 &operator*=(T other) {
       *this = *this * other;
       return *this;
     }
 
-    Matrix4 &operator/=(T other) {
+    Mat4x4 &operator/=(T other) {
       *this = *this / other;
       return *this;
     }
 
-    bool operator==(const Matrix4 &other) const {
+    bool operator==(const Mat4x4 &other) const {
       for (u8 col = 0; col < 4; col++) {
         for (u8 row = 0; row < 4; row++) {
           if (get(row, col) != other.get(row, col)) {
@@ -353,14 +347,12 @@ namespace Flock::Math {
       return true;
     }
 
-    bool operator!=(const Matrix4 &other) const {
-      return !(*this == other);
-    }
+    bool operator!=(const Mat4x4 &other) const { return !(*this == other); }
   };
-}
+} // namespace Flock::Math
 
 namespace Flock {
-  using Matrix4f = Math::Matrix4<f32>;
-  using Matrix4i = Math::Matrix4<i32>;
-  using Matrix4u = Math::Matrix4<u32>;
-}
+  using Mat4x4f = Math::Mat4x4<f32>;
+  using Mat4x4i = Math::Mat4x4<i32>;
+  using Mat4x4u = Math::Mat4x4<u32>;
+} // namespace Flock

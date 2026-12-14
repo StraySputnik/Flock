@@ -15,12 +15,10 @@ namespace Flock {
     return h;
   }
 
-  constexpr Hash hash(const char *str, usize len) {
-    return hash_fnv1a(str, len);
-  }
+  constexpr Hash hash(const char *str, usize len) { return hash_fnv1a(str, len); }
 
   template<typename T>
   constexpr Hash hash(const T &value) {
     return hash_fnv1a(&value, sizeof(T));
   }
-}
+} // namespace Flock

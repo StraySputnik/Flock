@@ -1,15 +1,15 @@
 #pragma once
 
 #include "allocator.hpp"
-#include "common.hpp"
 #include "collect/hash_map.hpp"
+#include "common.hpp"
 
 namespace Flock {
   class Allocator;
 
   template<typename T>
   class OwnedRef {
-    T *        ptr_       = nullptr;
+    T         *ptr_       = nullptr;
     Allocator *allocator_ = nullptr;
 
   public:
@@ -21,7 +21,7 @@ namespace Flock {
       ref.allocator_ = Allocator::get_global();
       void *mem      = alloc(ref.allocator_, sizeof(U), alignof(U));
       ASSERT(mem, "Allocation failed");
-      ref.ptr_ = new(mem) U(value);
+      ref.ptr_ = new (mem) U(value);
       return ref;
     }
 
@@ -30,7 +30,7 @@ namespace Flock {
       ref.allocator_ = Allocator::get_global();
       void *mem      = alloc(ref.allocator_, sizeof(T), alignof(T));
       ASSERT(mem, "Allocation failed");
-      ref.ptr_ = new(mem) T(std::move(value));
+      ref.ptr_ = new (mem) T(std::move(value));
       return ref;
     }
 
@@ -70,9 +70,7 @@ namespace Flock {
       return *this;
     }
 
-    ~OwnedRef() {
-      release();
-    }
+    ~OwnedRef() { release(); }
 
     void release() {
       if (!ptr_) {
@@ -84,25 +82,21 @@ namespace Flock {
       ptr_ = nullptr;
     }
 
-    T *get() {
-      return ptr_;
-    }
+    T *get() { return ptr_; }
 
-    const T *get() const {
-      return ptr_;
-    }
+    const T *get() const { return ptr_; }
 
-    T *operator ->() {
+    T *operator->() {
       ASSERT(ptr_, "Deref on invalid OwnedRef");
       return ptr_;
     }
 
-    const T *operator ->() const {
+    const T *operator->() const {
       ASSERT(ptr_, "Deref on invalid OwnedRef");
       return ptr_;
     }
 
-    T *operator *() {
+    T *operator*() {
       ASSERT(ptr_, "Deref on invalid OwnedRef");
       return ptr_;
     }
@@ -112,9 +106,7 @@ namespace Flock {
       return ptr_;
     }
 
-    operator bool() const {
-      return ptr_;
-    }
+    operator bool() const { return ptr_; }
   };
 
   // Not atomic
@@ -122,7 +114,7 @@ namespace Flock {
   class SharedRef {
     inline static HashMap<T *, usize> ref_counts_ = {};
 
-    T *        ptr_       = nullptr;
+    T         *ptr_       = nullptr;
     Allocator *allocator_ = nullptr;
 
   public:
@@ -134,7 +126,7 @@ namespace Flock {
       ref.allocator_ = Allocator::get_global();
       void *mem      = alloc(ref.allocator_, sizeof(U), alignof(U));
       ASSERT(mem, "Allocation failed");
-      ref.ptr_ = new(mem) U(value);
+      ref.ptr_ = new (mem) U(value);
       ++ref_counts_[ref.ptr_];
       return ref;
     }
@@ -144,7 +136,7 @@ namespace Flock {
       ref.allocator_ = Allocator::get_global();
       void *mem      = alloc(ref.allocator_, sizeof(T), alignof(T));
       ASSERT(mem, "Allocation failed");
-      ref.ptr_ = new(mem) T(std::move(value));
+      ref.ptr_ = new (mem) T(std::move(value));
       ++ref_counts_[ref.ptr_];
       return ref;
     }
@@ -203,9 +195,7 @@ namespace Flock {
       return *this;
     }
 
-    ~SharedRef() {
-      release();
-    }
+    ~SharedRef() { release(); }
 
     void release() {
       if (!ptr_) {
@@ -221,25 +211,21 @@ namespace Flock {
       ptr_ = nullptr;
     }
 
-    T *get() {
-      return ptr_;
-    }
+    T *get() { return ptr_; }
 
-    const T *get() const {
-      return ptr_;
-    }
+    const T *get() const { return ptr_; }
 
-    T *operator ->() {
+    T *operator->() {
       ASSERT(ptr_, "Deref on invalid SharedRef");
       return ptr_;
     }
 
-    const T *operator ->() const {
+    const T *operator->() const {
       ASSERT(ptr_, "Deref on invalid SharedRef");
       return ptr_;
     }
 
-    T *operator *() {
+    T *operator*() {
       ASSERT(ptr_, "Deref on invalid SharedRef");
       return ptr_;
     }
@@ -249,8 +235,6 @@ namespace Flock {
       return ptr_;
     }
 
-    operator bool() const {
-      return ptr_;
-    }
+    operator bool() const { return ptr_; }
   };
-}
+} // namespace Flock

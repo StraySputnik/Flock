@@ -1,41 +1,23 @@
 #include "file_system/path.hpp"
 
 namespace Flock::FileSystem {
-  Path::Path(const String &path) {
-    parse(path.as_slice());
-  }
+  Path::Path(const String &path) { parse(path.as_slice()); }
 
-  Path::Path(const char *path) {
-    parse(StringSlice(path));
-  }
+  Path::Path(const char *path) { parse(StringSlice(path)); }
 
-  bool Path::is_empty() const {
-    return root_.is_empty() && parts_.is_empty();
-  }
+  bool Path::is_empty() const { return root_.is_empty() && parts_.is_empty(); }
 
-  bool Path::has_root() const {
-    return !root_.is_empty();
-  }
+  bool Path::has_root() const { return !root_.is_empty(); }
 
-  bool Path::is_absolute() const {
-    return !root_.is_empty() && *root_.last() == '/';
-  }
+  bool Path::is_absolute() const { return !root_.is_empty() && *root_.last() == '/'; }
 
-  bool Path::is_relative() const {
-    return !is_absolute();
-  }
+  bool Path::is_relative() const { return !is_absolute(); }
 
-  const String &Path::root() const {
-    return root_;
-  }
+  const String &Path::root() const { return root_; }
 
-  const Vec<String> &Path::components() const {
-    return parts_;
-  }
+  const Vec<String> &Path::components() const { return parts_; }
 
-  String Path::filename() const {
-    return parts_.is_empty() ? String{} : *parts_.last();
-  }
+  String Path::filename() const { return parts_.is_empty() ? String{} : *parts_.last(); }
 
   String Path::extension() const {
     const String name = filename();
@@ -44,9 +26,7 @@ namespace Flock::FileSystem {
     }
 
     auto pos = name.rfind('.');
-    return !pos || pos.get() == 0
-             ? String{}
-             : name.get(pos.get() + 1, name.len() - pos.get() - 1).to_string();
+    return !pos || pos.get() == 0 ? String{} : name.get(pos.get() + 1, name.len() - pos.get() - 1).to_string();
   }
 
   String Path::stem() const {
@@ -116,7 +96,8 @@ namespace Flock::FileSystem {
   Path &Path::normalize() {
     Vec<String> out;
     for (auto &p: parts_) {
-      if (p == ".") continue;
+      if (p == ".")
+        continue;
       if (p == "..") {
         if (!out.is_empty() && *out.last() != "..") {
           out.pop();
@@ -169,9 +150,7 @@ namespace Flock::FileSystem {
     return root_ == other.root_ && parts_ == other.parts_; // case-sensitive
   }
 
-  bool Path::operator!=(const Path &other) const {
-    return !(*this == other);
-  }
+  bool Path::operator!=(const Path &other) const { return !(*this == other); }
 
   bool Path::same_root(const String &a, const String &b) {
     if constexpr (!WINDOWS) {
@@ -217,7 +196,8 @@ namespace Flock::FileSystem {
           }
         }
         root_ = t.get(0, e).to_string();
-        if (*root_.last() != '/') root_.push('/');
+        if (*root_.last() != '/')
+          root_.push('/');
         i = e;
       }
     } else {
@@ -246,4 +226,4 @@ namespace Flock::FileSystem {
       dir++;
     }
   }
-}
+} // namespace Flock::FileSystem

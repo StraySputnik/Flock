@@ -1,9 +1,9 @@
 #pragma once
 
-#include "common.hpp"
 #include "collect/hash_map.hpp"
 #include "collect/string.hpp"
 #include "collect/vec.hpp"
+#include "common.hpp"
 
 namespace Flock::JSON {
   enum class Type {
@@ -16,8 +16,7 @@ namespace Flock::JSON {
     Object,
   };
 
-  struct FLK_API Null {
-  };
+  struct FLK_API Null {};
 
   class Value;
 
@@ -54,21 +53,21 @@ namespace Flock::JSON {
     Type type() const;
     bool is_null() const;
 
-    const i64 *   as_integer() const;
-    const f64 *   as_floating() const;
-    const bool *  as_boolean() const;
+    const i64    *as_integer() const;
+    const f64    *as_floating() const;
+    const bool   *as_boolean() const;
     const String *as_string() const;
-    const Array * as_array() const;
+    const Array  *as_array() const;
     const Object *as_object() const;
 
-    i64 *   as_integer();
-    f64 *   as_floating();
-    bool *  as_boolean();
+    i64    *as_integer();
+    f64    *as_floating();
+    bool   *as_boolean();
     String *as_string();
-    Array * as_array();
+    Array  *as_array();
     Object *as_object();
   };
 
   Maybe<Value> FLK_API parse(const String &json);
   String FLK_API       to_string(const Value &value);
-}
+} // namespace Flock::JSON

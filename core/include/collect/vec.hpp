@@ -8,7 +8,7 @@
 namespace Flock {
   template<typename T>
   class Vec {
-    T *        ptr_       = nullptr;
+    T         *ptr_       = nullptr;
     Allocator *allocator_ = nullptr;
     usize      len_       = 0;
     usize      cap_       = 0;
@@ -35,7 +35,7 @@ namespace Flock {
       ASSERT(ptr_, "Allocation failed");
 
       for (usize i = 0; i < init.size(); i++) {
-        new(ptr_ + i) T(init.begin()[i]);
+        new (ptr_ + i) T(init.begin()[i]);
       }
     }
 
@@ -52,7 +52,7 @@ namespace Flock {
       ASSERT(ptr_, "Allocation failed");
 
       for (usize i = 0; i < len_; i++) {
-        new(ptr_ + i) T(other[i]);
+        new (ptr_ + i) T(other[i]);
       }
     }
 
@@ -87,7 +87,7 @@ namespace Flock {
       ASSERT(ptr_, "Allocation failed");
 
       for (usize i = 0; i < len_; i++) {
-        new(ptr_ + i) T(other[i]);
+        new (ptr_ + i) T(other[i]);
       }
 
       return *this;
@@ -113,9 +113,7 @@ namespace Flock {
       return *this;
     }
 
-    ~Vec() {
-      release();
-    }
+    ~Vec() { release(); }
 
     void release() {
       if (!ptr_) {
@@ -180,29 +178,17 @@ namespace Flock {
       cap_ = new_cap;
     }
 
-    void shrink_to_fit() {
-      shrink_to(len_);
-    }
+    void shrink_to_fit() { shrink_to(len_); }
 
-    usize len() const {
-      return len_;
-    }
+    usize len() const { return len_; }
 
-    usize size() const {
-      return len_ * sizeof(T);
-    }
+    usize size() const { return len_ * sizeof(T); }
 
-    usize capacity() const {
-      return cap_;
-    }
+    usize capacity() const { return cap_; }
 
-    Allocator *allocator() const {
-      return allocator_;
-    }
+    Allocator *allocator() const { return allocator_; }
 
-    bool is_empty() const {
-      return len_ == 0;
-    }
+    bool is_empty() const { return len_ == 0; }
 
     const T *ptr() const {
       if (len_ == 0) {
@@ -290,13 +276,13 @@ namespace Flock {
 
     void push(const T &value) {
       reserve(1);
-      new(ptr_ + len_) T(value);
+      new (ptr_ + len_) T(value);
       len_++;
     }
 
     void push(T &&value) {
       reserve(1);
-      new(ptr_ + len_) T(std::move(value));
+      new (ptr_ + len_) T(std::move(value));
       len_++;
     }
 
@@ -308,7 +294,7 @@ namespace Flock {
       }
 
       reserve(1);
-      new(ptr_ + len_) T(std::move(ptr_[len_ - 1]));
+      new (ptr_ + len_) T(std::move(ptr_[len_ - 1]));
       for (usize i = len_ - 1; i > idx; i--) {
         ptr_[i] = std::move(ptr_[i - 1]);
       }
@@ -379,7 +365,7 @@ namespace Flock {
 
       reserve(len - len_);
       for (usize i = len_; i < len; i++) {
-        new(ptr_ + i) T(value);
+        new (ptr_ + i) T(value);
       }
 
       len_ = len;
@@ -392,7 +378,7 @@ namespace Flock {
 
       reserve(len - len_);
       for (usize i = len_; i < len; i++) {
-        new(ptr_ + i) T(std::move(value));
+        new (ptr_ + i) T(std::move(value));
       }
 
       len_ = len;
@@ -510,13 +496,9 @@ namespace Flock {
       return {};
     }
 
-    Maybe<usize> find(const T &value) const {
-      return findn(value, 0);
-    }
+    Maybe<usize> find(const T &value) const { return findn(value, 0); }
 
-    Maybe<usize> rfind(const T &value) const {
-      return rfindn(value, 0);
-    }
+    Maybe<usize> rfind(const T &value) const { return rfindn(value, 0); }
 
     void replacen(const T &value, const T &replace, usize n) {
       while (n != 0) {
@@ -542,13 +524,9 @@ namespace Flock {
       }
     }
 
-    void replace(const T &value, const T &replace) {
-      return replacen(value, replace, 1);
-    }
+    void replace(const T &value, const T &replace) { return replacen(value, replace, 1); }
 
-    void rreplace(const T &value, const T &replace) {
-      return rreplacen(value, replace, 1);
-    }
+    void rreplace(const T &value, const T &replace) { return rreplacen(value, replace, 1); }
 
     void replace_all(const T &value, const T &replace) {
       auto  i = findn(value, 0);
@@ -574,24 +552,14 @@ namespace Flock {
       return true;
     }
 
-    bool operator!=(const Vec &other) const {
-      return !(*this == other);
-    }
+    bool operator!=(const Vec &other) const { return !(*this == other); }
 
-    T *begin() {
-      return ptr_;
-    }
+    T *begin() { return ptr_; }
 
-    T *end() {
-      return ptr_ + len_;
-    }
+    T *end() { return ptr_ + len_; }
 
-    const T *begin() const {
-      return ptr_;
-    }
+    const T *begin() const { return ptr_; }
 
-    const T *end() const {
-      return ptr_ + len_;
-    }
+    const T *end() const { return ptr_ + len_; }
   };
-}
+} // namespace Flock

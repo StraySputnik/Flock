@@ -50,4 +50,4 @@ namespace Flock::Math {
   constexpr T max(const T &lhs, const T &rhs) {
     return lhs > rhs ? lhs : rhs;
   }
-}
+} // namespace Flock::Math

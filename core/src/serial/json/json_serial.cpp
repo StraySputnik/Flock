@@ -74,7 +74,7 @@ namespace Flock::Serial::JSON {
     return serialize_impl(key, Flock::JSON::Value::make_string(value));
   }
 
-  bool Serializer::serialize(const String &key, Vector2f &value) {
+  bool Serializer::serialize(const String &key, Vec2f &value) {
     begin_object(key);
     serialize(String("x"), value.x);
     serialize(String("y"), value.y);
@@ -82,7 +82,7 @@ namespace Flock::Serial::JSON {
     return true;
   }
 
-  bool Serializer::serialize(const String &key, Vector3f &value) {
+  bool Serializer::serialize(const String &key, Vec3f &value) {
     begin_object(key);
     serialize(String("x"), value.x);
     serialize(String("y"), value.y);
@@ -91,7 +91,7 @@ namespace Flock::Serial::JSON {
     return true;
   }
 
-  bool Serializer::serialize(const String &key, Vector4f &value) {
+  bool Serializer::serialize(const String &key, Vec4f &value) {
     begin_object(key);
     serialize(String("x"), value.x);
     serialize(String("y"), value.y);
@@ -277,7 +277,7 @@ namespace Flock::Serial::JSON {
     return true;
   }
 
-  bool Deserializer::serialize(const String &key, Vector2f &value) {
+  bool Deserializer::serialize(const String &key, Vec2f &value) {
     begin_object(key);
     if (!serialize(String("x"), value.x)) {
       end_object();
@@ -293,7 +293,7 @@ namespace Flock::Serial::JSON {
     return true;
   }
 
-  bool Deserializer::serialize(const String &key, Vector3f &value) {
+  bool Deserializer::serialize(const String &key, Vec3f &value) {
     begin_object(key);
     if (!serialize(String("x"), value.x)) {
       end_object();
@@ -314,7 +314,7 @@ namespace Flock::Serial::JSON {
     return true;
   }
 
-  bool Deserializer::serialize(const String &key, Vector4f &value) {
+  bool Deserializer::serialize(const String &key, Vec4f &value) {
     begin_object(key);
     if (!serialize(String("x"), value.x)) {
       end_object();
@@ -391,4 +391,4 @@ namespace Flock::Serial::JSON {
     value = {u8(r), u8(g), u8(b), u8(a)};
     return true;
   }
-}
+} // namespace Flock::Serial::JSON

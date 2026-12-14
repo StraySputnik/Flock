@@ -6,4 +6,4 @@ namespace Flock {
     T first;
     U second;
   };
-}
+} // namespace Flock

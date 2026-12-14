@@ -1,20 +1,14 @@
 #include "app.hpp"
 
-#include "debug/log.hpp"
+#include "platform/sdl.hpp"
 #include "time/time.hpp"
 
 namespace Flock {
-  f32 Clock::time() const {
-    return f32(current_time_ns_ - start_time_ns_) / 1'000'000'000.0;
-  }
+  f32 Clock::time() const { return f32(current_time_ns_ - start_time_ns_) / 1'000'000'000.0; }
 
-  f32 Clock::delta_time() const {
-    return f32(current_time_ns_ - prev_time_ns_) / 1'000'000'000.0;
-  }
+  f32 Clock::delta_time() const { return f32(current_time_ns_ - prev_time_ns_) / 1'000'000'000.0; }
 
-  void Clock::reset() {
-    start_time_ns_ = current_time_ns_ = current_time_ns_ = 0;
-  }
+  void Clock::reset() { start_time_ns_ = current_time_ns_ = current_time_ns_ = 0; }
 
   void Clock::set_time_ns(i64 time) {
     prev_time_ns_    = current_time_ns_;
@@ -30,16 +24,11 @@ namespace Flock {
   }
 
   void RenderPlugin::build(App &app) {
-    app.register_comps<
-      Transform,
-      PointLight,
-      DirectLight,
-      Camera,
-      MeshRenderer
-    >();
+    app.register_comps<Transform, PointLight, DirectLight, Camera, MeshRenderer>();
 
     app.add_resource<Camera>()
         .add_resource<AmbientLight>()
+        .add_system(ECS::Stage::Render, collect_camera)
         .add_system<MeshRenderer>(ECS::Stage::Render, collect_renderers)
         .add_system<PointLight>(ECS::Stage::Render, collect_lights)
         .add_system<DirectLight>(ECS::Stage::Render, collect_lights);
@@ -93,12 +82,30 @@ namespace Flock {
   }
 
   void RenderPlugin::collect_lights(ECS::World &world, ECS::Entity entity) {
-    if (world.has<PointLight>(entity)) {
-      world.get_resource<SceneGraph>()->point_lights.push(*world.get<PointLight>(entity));
+    if (!world.has<Transform>(entity)) {
+      return;
     }
 
-    if (world.get<DirectLight>(entity)) {
-      world.get_resource<SceneGraph>()->direct_lights.push(*world.get<DirectLight>(entity));
+    if (world.has<PointLight>(entity)) {
+      Graphics::Light light{};
+      light.type      = Graphics::LightType::Point;
+      light.point     = *world.get<PointLight>(entity);
+      light.transform = *world.get<Transform>(entity);
+      world.get_resource<SceneGraph>()->lights.push(light);
+    }
+
+    if (world.has<DirectLight>(entity)) {
+      Graphics::Light light{};
+      light.type      = Graphics::LightType::Direct;
+      light.direct    = *world.get<DirectLight>(entity);
+      light.transform = *world.get<Transform>(entity);
+      world.get_resource<SceneGraph>()->lights.push(light);
+    }
+  }
+
+  void RenderPlugin::collect_camera(ECS::World &world) {
+    if (world.has_resource<Camera>()) {
+      world.get_resource<SceneGraph>()->camera = *world.get_resource<Camera>();
     }
   }
 
@@ -147,9 +154,7 @@ namespace Flock {
     end();
   }
 
-  bool App::is_running() const {
-    return !window_.should_close();
-  }
+  bool App::is_running() const { return !window_.should_close(); }
 
   void App::start() {
     current_world_.add_resource<SceneGraph>();
@@ -189,6 +194,8 @@ namespace Flock {
 
     SceneGraph &scene = *current_world_.get_resource<SceneGraph>();
     renderer_.render(scene);
-    scene = {};
+    scene.opaque_objects      = {};
+    scene.transparent_objects = {};
+    scene.lights              = {};
   }
-}
+} // namespace Flock

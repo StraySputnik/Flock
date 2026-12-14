@@ -1,8 +1,8 @@
 #pragma once
 
+#include "asset/loader.hpp"
 #include "common.hpp"
 #include "graphics.hpp"
-#include "asset/loader.hpp"
 #include "math/color.hpp"
 
 namespace Flock::Graphics {
@@ -20,7 +20,7 @@ namespace Flock::Graphics {
   struct FLK_API RenderObject {
     RenderHandle<Mesh>    mesh              = {};
     RenderHandle<Shader>  shader            = {};
-    Matrix4f              transform         = Matrix4f::identity();
+    Mat4x4f               transform         = Mat4x4f::identity();
     Color4u8              color             = Color4u8::white();
     f32                   roughness         = 0.5f;
     f32                   metallic          = 0.2f;
@@ -42,13 +42,27 @@ namespace Flock::Graphics {
     RenderHandle<Sampler> texture3_sampler  = {};
   };
 
+  enum class LightType {
+    Direct,
+    Point,
+  };
+
+  struct FLK_API Light {
+    union {
+      DirectLight direct = {};
+      PointLight  point;
+    };
+
+    LightType type      = LightType::Direct;
+    Transform transform = {};
+  };
+
   struct FLK_API SceneGraph {
     Color4u8          background_color    = {5, 5, 5, 255};
     Vec<RenderObject> opaque_objects      = {};
     Vec<RenderObject> transparent_objects = {};
     Camera            camera              = {};
-    Vec<PointLight>   point_lights        = {};
-    Vec<DirectLight>  direct_lights       = {};
+    Vec<Light>        lights              = {};
     AmbientLight      ambient_light       = {};
   };
 
@@ -61,23 +75,23 @@ namespace Flock::Graphics {
   public:
     virtual ~Renderer() = default;
 
-    virtual RenderHandle<Mesh>    upload(const Mesh &mesh) = 0;
-    virtual RenderHandle<Shader>  upload(const String &source) = 0;
-    virtual RenderHandle<Image>   upload(const Image &image) = 0;
+    virtual RenderHandle<Mesh>    upload(const Mesh &mesh)       = 0;
+    virtual RenderHandle<Shader>  upload(const String &source)   = 0;
+    virtual RenderHandle<Image>   upload(const Image &image)     = 0;
     virtual RenderHandle<Sampler> upload(const Sampler &sampler) = 0;
 
-    virtual void unload(RenderHandle<Mesh> handle) = 0;
-    virtual void unload(RenderHandle<Shader> handle) = 0;
-    virtual void unload(RenderHandle<Image> handle) = 0;
+    virtual void unload(RenderHandle<Mesh> handle)    = 0;
+    virtual void unload(RenderHandle<Shader> handle)  = 0;
+    virtual void unload(RenderHandle<Image> handle)   = 0;
     virtual void unload(RenderHandle<Sampler> handle) = 0;
 
     virtual void resize_viewport(u16 width, u16 height) = 0;
-    virtual void render(const SceneGraph &scene) = 0;
+    virtual void render(const SceneGraph &scene)        = 0;
   };
 
   class FLK_API RenderResourceCache {
     AssetLoader *loader_   = nullptr;
-    Renderer *   renderer_ = nullptr;
+    Renderer    *renderer_ = nullptr;
 
     HashMap<AssetHandle<Mesh>, RenderHandle<Mesh>>     meshes_   = {};
     HashMap<AssetHandle<Shader>, RenderHandle<Shader>> shaders_  = {};
@@ -95,15 +109,15 @@ namespace Flock::Graphics {
 
     void collect();
   };
-}
+} // namespace Flock::Graphics
 
 namespace Flock {
+  using Graphics::RenderConfig;
+  using Graphics::Renderer;
   using Graphics::RendererID;
   using Graphics::RendererVersion;
   using Graphics::RenderHandle;
   using Graphics::RenderObject;
-  using Graphics::SceneGraph;
-  using Graphics::RenderConfig;
-  using Graphics::Renderer;
   using Graphics::RenderResourceCache;
-}
+  using Graphics::SceneGraph;
+} // namespace Flock

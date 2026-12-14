@@ -1,7 +1,7 @@
 #pragma once
 
-#include "common.hpp"
 #include "collect/string.hpp"
+#include "common.hpp"
 
 namespace Flock::FileSystem {
   class FLK_API Path {
@@ -23,7 +23,7 @@ namespace Flock::FileSystem {
     bool               has_root() const;
     bool               is_absolute() const;
     bool               is_relative() const;
-    const String &     root() const;
+    const String      &root() const;
     const Vec<String> &components() const;
 
     String filename() const;
@@ -49,7 +49,7 @@ namespace Flock::FileSystem {
     static bool same_root(const String &a, const String &b);
     void        parse(StringSlice slice);
   };
-}
+} // namespace Flock::FileSystem
 
 namespace Flock {
   using Filepath = FileSystem::Path;

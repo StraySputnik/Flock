@@ -12,9 +12,7 @@
 #include "serial/json/json_serial.hpp"
 
 namespace Flock::Asset {
-  Maybe<Loader> Loader::make(const char *asset_directory) {
-    return make(Filepath(asset_directory));
-  }
+  Maybe<Loader> Loader::make(const char *asset_directory) { return make(Filepath(asset_directory)); }
 
   Maybe<Loader> Loader::make(const Filepath &asset_directory) {
     if (!FileSystem::Directory::exists(asset_directory)) {
@@ -73,9 +71,7 @@ namespace Flock::Asset {
     return *this;
   }
 
-  Loader::~Loader() {
-    clear();
-  }
+  Loader::~Loader() { clear(); }
 
   void Loader::clear() {
     auto assets = assets_;
@@ -106,12 +102,12 @@ namespace Flock::Asset {
     tobj_scene_f           scene;
     const tobj_load_config cfg  = tobj_default_config(); // triangulate = true
     tobj_diag              diag = {
-      .on_message = nullptr,
-      .user_data  = nullptr,
-      .warn       = nullptr,
-      .warn_len   = 0,
-      .err        = nullptr,
-      .err_len    = 0,
+                     .on_message = nullptr,
+                     .user_data  = nullptr,
+                     .warn       = nullptr,
+                     .warn_len   = 0,
+                     .err        = nullptr,
+                     .err_len    = 0,
     };
 
     String path_string = asset_path.to_string();
@@ -172,9 +168,9 @@ namespace Flock::Asset {
           v = scene.attrib.texcoords.ptr[2 * uv_idx + 1];
         }
 
-        result.vertices.push(Vector3f(x, y, z));
-        result.normals.push(Vector3f(nx, ny, nz));
-        result.tex_coords.push(Vector2f(u, v));
+        result.vertices.push(Vec3f(x, y, z));
+        result.normals.push(Vec3f(nx, ny, nz));
+        result.tex_coords.push(Vec2f(u, v));
         result.indices.push(idx);
         idx++;
       }
@@ -198,7 +194,7 @@ namespace Flock::Asset {
     }
 
     const usize size = file->size();
-    void *      ptr  = alloc(Allocator::get_global(), size);
+    void       *ptr  = alloc(Allocator::get_global(), size);
     if (!ptr) {
       LOG_ERR("Failed to load image %s: Unable to allocate memory", asset_path.to_string().c_str());
       release(Allocator::get_global(), ptr, size);
@@ -298,4 +294,4 @@ namespace Flock::Asset {
     LOG_INF("Loaded material %s", asset_path.to_string().c_str());
     return result;
   }
-}
+} // namespace Flock::Asset

@@ -16,27 +16,22 @@ namespace Flock {
 
     virtual ~Allocator() = default;
 
-    virtual void *alloc(usize size, usize align) = 0;
+    virtual void *alloc(usize size, usize align)                                   = 0;
     virtual void *realloc(void *src, usize src_size, usize dest_size, usize align) = 0;
-    virtual void  release(void *ptr, usize size) = 0;
-    virtual void  reset() = 0;
+    virtual void  release(void *ptr, usize size)                                   = 0;
+    virtual void  reset()                                                          = 0;
   };
 
   FLK_API void *alloc(Allocator *allocator, usize size, usize align = alignof(usize));
   FLK_API void *realloc(Allocator *allocator, void *src, usize src_size, usize dest_size, usize align = alignof(usize));
-  FLK_API void *realloc_to(
-    Allocator *src_allocator,
-    Allocator *dest_allocator,
-    void *     src, usize src_size,
-    usize      dest_size,
-    usize      align = alignof(usize)
-  );
+  FLK_API void *realloc_to(Allocator *src_allocator, Allocator *dest_allocator, void *src, usize src_size,
+                           usize dest_size, usize align = alignof(usize));
 
   FLK_API void release(Allocator *allocator, void *ptr, usize size);
 
   class FLK_API BumpAllocator : public Allocator {
     Allocator *base_   = nullptr;
-    byte *     ptr_    = nullptr;
+    byte      *ptr_    = nullptr;
     usize      size_   = 0;
     usize      offset_ = 0;
 
@@ -61,4 +56,4 @@ namespace Flock {
   private:
     BumpAllocator() = default;
   };
-}
+} // namespace Flock

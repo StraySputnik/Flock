@@ -64,19 +64,26 @@ namespace Flock::Debug {
         case 'c': {
           char c = ' ';
           switch (level) {
-            case Trace: c = 't';
+            case Trace:
+              c = 't';
               break;
-            case Debug: c = 'd';
+            case Debug:
+              c = 'd';
               break;
-            case Info: c = 'i';
+            case Info:
+              c = 'i';
               break;
-            case Warning: c = '?';
+            case Warning:
+              c = '?';
               break;
-            case Error: c = '!';
+            case Error:
+              c = '!';
               break;
-            case Fatal: c = 'f';
+            case Fatal:
+              c = 'f';
               break;
-            default: c = 'u';
+            default:
+              c = 'u';
               break;
           }
 
@@ -92,4 +99,4 @@ namespace Flock::Debug {
 
     return result;
   }
-}
+} // namespace Flock::Debug

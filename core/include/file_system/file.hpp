@@ -37,9 +37,9 @@ namespace Flock::FileSystem {
   };
 
   String to_string(const File &file);
-}
+} // namespace Flock::FileSystem
 
 namespace Flock {
   using FileSystem::File;
   using FileSystem::FileMode;
-}
+} // namespace Flock

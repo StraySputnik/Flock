@@ -1,7 +1,7 @@
 #pragma once
 
-#include "common.hpp"
 #include "asset/loader.hpp"
+#include "common.hpp"
 #include "ecs/ecs.hpp"
 #include "graphics/webgpu_renderer.hpp"
 #include "platform/sdl_window.hpp"
@@ -16,8 +16,7 @@ namespace Flock {
   public:
     Assets() = default;
 
-    explicit Assets(AssetLoader &loader) : asset_loader_(&loader) {
-    }
+    explicit Assets(AssetLoader &loader) : asset_loader_(&loader) {}
 
     template<typename T>
     T *resolve(AssetHandle<T> handle) {
@@ -54,11 +53,12 @@ namespace Flock {
 
   private:
     static void collect_renderers(ECS::World &world, ECS::Entity entity);
-    static void collect_lights   (ECS::World &world, ECS::Entity entity);
+    static void collect_lights(ECS::World &world, ECS::Entity entity);
+    static void collect_camera(ECS::World &world);
   };
 
   struct FLK_API AppConfig {
-    String       asset_path      = String("../../assets/");
+    String       asset_path      = String("assets/");
     WindowConfig window_config   = {};
     RenderConfig renderer_config = {};
   };
@@ -124,14 +124,8 @@ namespace Flock {
     void run();
 
   private:
-    explicit App(
-      AssetLoader    &&asset_loader,
-      SDLWindow      &&window,
-      WebGPURenderer &&renderer
-    ) : asset_loader_(std::move(asset_loader)),
-        window_(std::move(window)),
-        renderer_(std::move(renderer))
-    {}
+    explicit App(AssetLoader &&asset_loader, SDLWindow &&window, WebGPURenderer &&renderer) :
+        asset_loader_(std::move(asset_loader)), window_(std::move(window)), renderer_(std::move(renderer)) {}
 
     bool is_running() const;
 
@@ -140,4 +134,4 @@ namespace Flock {
     void update();
     void render();
   };
-}
+} // namespace Flock

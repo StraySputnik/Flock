@@ -1,8 +1,8 @@
 #pragma once
 
 #include "common.hpp"
-#include "maybe.hpp"
 #include "math/color.hpp"
+#include "maybe.hpp"
 #include "platform/window.hpp"
 
 namespace Flock::Graphics::WebGPU {
@@ -13,6 +13,7 @@ namespace Flock::Graphics::WebGPU {
   };
 
   enum class TextureFormat : u8 {
+    None        = 0x00000000,
     R8UN        = 0x00000001,
     R8SN        = 0x00000002,
     R8U         = 0x00000003,
@@ -55,6 +56,25 @@ namespace Flock::Graphics::WebGPU {
     Depth16UN   = 0x0000002D,
     Depth24     = 0x0000002E,
     Depth32F    = 0x00000030,
+  };
+
+  bool          is_srgb(TextureFormat format);
+  TextureFormat to_srgb(TextureFormat format);
+  bool          is_depth(TextureFormat format);
+
+  enum class TextureViewDimension : u8 {
+    D1        = 0x00000001,
+    D2        = 0x00000002,
+    D2Array   = 0x00000003,
+    Cube      = 0x00000004,
+    CubeArray = 0x00000005,
+    D3        = 0x00000006,
+  };
+
+  enum class SamplerType : u8 {
+    Filtering    = 0x00000002,
+    NonFiltering = 0x00000003,
+    Comparison   = 0x00000004,
   };
 
   enum class AlphaMode : u8 {
@@ -139,6 +159,7 @@ namespace Flock::Graphics::WebGPU {
   };
 
   enum class CompareFunc : u8 {
+    Undefined    = 0x00000000,
     Never        = 0x00000001,
     Less         = 0x00000002,
     Equal        = 0x00000003,
@@ -150,10 +171,11 @@ namespace Flock::Graphics::WebGPU {
   };
 
   enum class TextureSampleType : u8 {
-    Float = 0x00000002,
-    Depth = 0x00000004,
-    Sint  = 0x00000005,
-    Uint  = 0x00000006,
+    Float           = 0x00000002,
+    UnfilteredFloat = 0x00000003,
+    Depth           = 0x00000004,
+    Sint            = 0x00000005,
+    Uint            = 0x00000006,
   };
 
   enum class AddressMode : u8 {
@@ -203,7 +225,7 @@ namespace Flock::Graphics::WebGPU {
 
   struct FLK_API VertexLayout {
     Vec<VertexAttribute> attributes = {};
-    VertexLayout &       push(usize shader_location, VertexFormat format);
+    VertexLayout        &push(usize shader_location, VertexFormat format);
     usize                stride() const;
   };
 
@@ -215,16 +237,18 @@ namespace Flock::Graphics::WebGPU {
   };
 
   struct FLK_API TextureEntry {
-    usize             binding     = 0;
-    TextureSampleType sample_type = TextureSampleType::Float;
-    bool              vertex      = false;
-    bool              fragment    = false;
+    usize                binding     = 0;
+    TextureSampleType    sample_type = TextureSampleType::Float;
+    TextureViewDimension dimension   = TextureViewDimension::D2;
+    bool                 vertex      = false;
+    bool                 fragment    = false;
   };
 
   struct FLK_API SamplerEntry {
-    usize binding  = 0;
-    bool  vertex   = false;
-    bool  fragment = false;
+    usize       binding  = 0;
+    SamplerType type     = SamplerType::Filtering;
+    bool        vertex   = false;
+    bool        fragment = false;
   };
 
   struct FLK_API BindGroupLayout {
@@ -232,21 +256,12 @@ namespace Flock::Graphics::WebGPU {
     Vec<TextureEntry> textures = {};
     Vec<SamplerEntry> samplers = {};
 
-    BindGroupLayout &uniform(usize slot, usize size);
-    BindGroupLayout &vs_uniform(usize slot, usize size);
-    BindGroupLayout &fs_uniform(usize slot, usize size);
-
-    BindGroupLayout &texture(usize slot, TextureSampleType sample_type = TextureSampleType::Float);
-    BindGroupLayout &vs_texture(usize slot, TextureSampleType sample_type = TextureSampleType::Float);
-    BindGroupLayout &fs_texture(usize slot, TextureSampleType sample_type = TextureSampleType::Float);
-
-    BindGroupLayout &sampler(usize slot);
-    BindGroupLayout &vs_sampler(usize slot);
-    BindGroupLayout &fs_sampler(usize slot);
+    BindGroupLayout &uniform(UniformEntry entry);
+    BindGroupLayout &texture(TextureEntry entry);
+    BindGroupLayout &sampler(SamplerEntry entry);
 
     bool has_uniform(usize slot) const;
     bool has_texture(usize slot) const;
-    bool has_texture_array(usize slot) const;
     bool has_sampler(usize slot) const;
 
     void *into_webgpu() const;
@@ -262,11 +277,12 @@ namespace Flock::Graphics::WebGPU {
 
   class FLK_API Surface {
     inline static usize surface_count_  = 0;
-    void *              webgpu_surface_ = nullptr;
+    void               *webgpu_surface_ = nullptr;
     SurfaceConfig       config_         = {};
 
   public:
-    static Maybe<Surface> make(const Window &window, SurfaceConfig config);
+    static Vec<TextureFormat> supported_color_formats(const Window &window);
+    static Maybe<Surface>     make(const Window &window, SurfaceConfig config);
 
     Surface(const Surface &other) = delete;
     Surface(Surface &&other) noexcept;
@@ -274,7 +290,7 @@ namespace Flock::Graphics::WebGPU {
     Surface &operator=(Surface &&other) noexcept;
     ~Surface();
 
-    void *        ptr() const;
+    void         *ptr() const;
     TextureFormat color_format() const;
 
     void configure(SurfaceConfig config);
@@ -288,6 +304,7 @@ namespace Flock::Graphics::WebGPU {
     String            wgsl_source       = {};
     String            vs_entry          = String("vs_main");
     String            fs_entry          = String("fs_main");
+    bool              fragment          = true;
     VertexLayout      vertex_layout     = {};
     BindGroupLayout   bind_group0       = {};
     BindGroupLayout   bind_group1       = {};
@@ -302,7 +319,7 @@ namespace Flock::Graphics::WebGPU {
     bool              depth_enabled     = true;
     bool              depth_write       = true;
     CompareFunc       depth_compare     = CompareFunc::LessEqual;
-    TextureFormat     depth_format      = TextureFormat::Depth24;
+    TextureFormat     depth_format      = TextureFormat::Depth32F;
     u8                multisample_count = 1;
   };
 
@@ -334,7 +351,7 @@ namespace Flock::Graphics::WebGPU {
   };
 
   class FLK_API Buffer {
-    void *       webgpu_buffer_ = nullptr;
+    void        *webgpu_buffer_ = nullptr;
     BufferConfig config_;
 
   public:
@@ -386,13 +403,15 @@ namespace Flock::Graphics::WebGPU {
   };
 
   class FLK_API Texture {
-    void *        webgpu_texture_      = nullptr;
-    void *        webgpu_texture_view_ = nullptr;
-    TextureConfig config_              = {};
+    void         *webgpu_texture_ = nullptr;
+    TextureConfig config_         = {};
 
   public:
     static Maybe<Texture> target(const Surface &surface);
     static Maybe<Texture> make(TextureConfig config);
+    static Maybe<Texture> white(TextureConfig config);
+    static Maybe<Texture> black(TextureConfig config);
+    static Maybe<Texture> single_color(TextureConfig config, Color4u8 color);
 
     Texture(const Texture &other) = delete;
     Texture(Texture &&other) noexcept;
@@ -401,18 +420,44 @@ namespace Flock::Graphics::WebGPU {
     ~Texture();
 
     void *ptr() const;
-    void *view() const;
 
     u32           width() const;
     u32           height() const;
     u32           layer_count() const;
     TextureFormat format() const;
     u8            format_size() const;
+    u8            multisample_count() const;
     u8            mip_level_count() const;
     void          write(const void *pixel_data, TextureWriteConfig config) const;
 
   private:
     Texture() = default;
+  };
+
+  struct FLK_API TextureViewConfig {
+    u32                  array_layer = 0;
+    u32                  mip_level   = 0;
+    TextureViewDimension dimension   = TextureViewDimension::D2;
+    TextureFormat        format      = TextureFormat::None;
+  };
+
+  class FLK_API TextureView {
+    void             *webgpu_view_ = nullptr;
+    TextureViewConfig config_      = {};
+
+  public:
+    static Maybe<TextureView> make(const Texture &texture, TextureViewConfig config);
+
+    TextureView(const TextureView &other) = delete;
+    TextureView(TextureView &&other) noexcept;
+    TextureView &operator=(const TextureView &other) = delete;
+    TextureView &operator=(TextureView &&other) noexcept;
+    ~TextureView();
+
+    void *ptr() const;
+
+  private:
+    TextureView() = default;
   };
 
   struct FLK_API SamplerConfig {
@@ -423,6 +468,7 @@ namespace Flock::Graphics::WebGPU {
     FilterMode  min_filter      = FilterMode::Linear;
     FilterMode  mipmap_filter   = FilterMode::Linear;
     u8          mip_level_count = 1;
+    CompareFunc compare_func    = CompareFunc::Undefined;
   };
 
   class FLK_API Sampler {
@@ -443,27 +489,19 @@ namespace Flock::Graphics::WebGPU {
     Sampler() = default;
   };
 
-  struct FLK_API RenderViewConfig {
-    bool          depth_enabled     = true;
-    TextureFormat depth_format      = TextureFormat::Depth24;
-    u8            multisample_count = 1;
-  };
-
   class FLK_API RenderView {
-    Texture *      target_;
-    Maybe<Texture> depth_ = {};
-    Maybe<Texture> msaa_  = {};
+    TextureView *target_ = nullptr;
+    TextureView *depth_  = nullptr;
+    TextureView *msaa_   = nullptr;
 
   public:
-    static Maybe<RenderView> make(Texture &target, RenderViewConfig config);
+    void set_color(TextureView &color);
+    void set_depth(TextureView &depth);
+    void set_msaa(TextureView &msaa);
 
-    const Texture &target() const;
-    const Texture *depth() const;
-    const Texture *msaa() const;
-
-  private:
-    explicit RenderView(Texture &target) : target_(&target) {
-    }
+    const TextureView *color() const;
+    const TextureView *depth() const;
+    const TextureView *msaa() const;
   };
 
   struct FLK_API BufferUniform {
@@ -474,8 +512,8 @@ namespace Flock::Graphics::WebGPU {
   };
 
   struct FLK_API TextureUniform {
-    usize    binding = 0;
-    Texture *texture = nullptr;
+    usize        binding = 0;
+    TextureView *texture = nullptr;
   };
 
   struct FLK_API SamplerUniform {
@@ -490,19 +528,21 @@ namespace Flock::Graphics::WebGPU {
     Vec<SamplerUniform> samplers = {};
 
     static BindGroup begin(const BindGroupLayout &layout);
-    BindGroup &      uniform(usize slot, Buffer &buffer, usize offset = 0, usize size = 0);
-    BindGroup &      texture(usize slot, Texture &texture);
-    BindGroup &      sampler(usize slot, Sampler &sampler);
+    BindGroup       &uniform(usize slot, Buffer &buffer, usize offset = 0, usize size = 0);
+    BindGroup       &texture(usize slot, TextureView &texture);
+    BindGroup       &sampler(usize slot, Sampler &sampler);
 
     void *into_webgpu() const;
   };
 
   struct FLK_API RenderPassConfig {
-    Color4u8    clear_color = Color4u8::black();
-    f32         clear_depth = 1.0f;
-    LoadConfig  load        = {};
-    StoreConfig store       = {};
-    bool        depth_write = true;
+    bool        color_attach = true;
+    bool        depth_attach = true;
+    Color4u8    clear_color  = Color4u8::black();
+    f32         clear_depth  = 1.0f;
+    LoadConfig  load         = {};
+    StoreConfig store        = {};
+    bool        depth_write  = true;
   };
 
   class FLK_API RenderPass {
@@ -529,4 +569,4 @@ namespace Flock::Graphics::WebGPU {
   private:
     RenderPass() = default;
   };
-}
+} // namespace Flock::Graphics::WebGPU

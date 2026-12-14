@@ -3,33 +3,19 @@
 #include <cstring>
 
 namespace Flock {
-  bool is_lowercase(char ch) {
-    return ch >= 'a' && ch <= 'z';
-  }
+  bool is_lowercase(char ch) { return ch >= 'a' && ch <= 'z'; }
 
-  bool is_uppercase(char ch) {
-    return ch >= 'A' && ch <= 'Z';
-  }
+  bool is_uppercase(char ch) { return ch >= 'A' && ch <= 'Z'; }
 
-  bool is_whitespace(char ch) {
-    return ch == ' ' || ch == '\t' || ch == '\v' || ch == '\r' || ch == '\n';
-  }
+  bool is_whitespace(char ch) { return ch == ' ' || ch == '\t' || ch == '\v' || ch == '\r' || ch == '\n'; }
 
-  bool is_alpha(char ch) {
-    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
-  }
+  bool is_alpha(char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z'); }
 
-  bool is_numeric(char ch) {
-    return ch >= '0' && ch <= '9';
-  }
+  bool is_numeric(char ch) { return ch >= '0' && ch <= '9'; }
 
-  bool is_hex_numeric(char ch) {
-    return is_numeric(ch) || (to_lowercase(ch) >= 'a' && to_lowercase(ch) <= 'f');
-  }
+  bool is_hex_numeric(char ch) { return is_numeric(ch) || (to_lowercase(ch) >= 'a' && to_lowercase(ch) <= 'f'); }
 
-  bool is_alphanum(char ch) {
-    return is_alpha(ch) || is_numeric(ch);
-  }
+  bool is_alphanum(char ch) { return is_alpha(ch) || is_numeric(ch); }
 
   char to_lowercase(const char ch) {
     if (is_uppercase(ch)) {
@@ -57,13 +43,9 @@ namespace Flock {
     len_ = strlen(c_str);
   }
 
-  usize StringSlice::len() const {
-    return len_;
-  }
+  usize StringSlice::len() const { return len_; }
 
-  bool StringSlice::is_empty() const {
-    return len_ == 0;
-  }
+  bool StringSlice::is_empty() const { return len_ == 0; }
 
   bool StringSlice::starts_with(const StringSlice &str) const {
     if (str.len() > len_) {
@@ -83,9 +65,7 @@ namespace Flock {
     return true;
   }
 
-  bool StringSlice::starts_with(const char *c_str) const {
-    return starts_with(StringSlice(c_str));
-  }
+  bool StringSlice::starts_with(const char *c_str) const { return starts_with(StringSlice(c_str)); }
 
   bool StringSlice::ends_with(const StringSlice &str) const {
     if (str.len() > len_) {
@@ -105,9 +85,7 @@ namespace Flock {
     return true;
   }
 
-  bool StringSlice::ends_with(const char *c_str) const {
-    return ends_with(StringSlice(c_str));
-  }
+  bool StringSlice::ends_with(const char *c_str) const { return ends_with(StringSlice(c_str)); }
 
   const char *StringSlice::get(const usize idx) const {
     if (idx >= len_) {
@@ -122,13 +100,9 @@ namespace Flock {
     return ptr_[idx];
   }
 
-  const char *StringSlice::first() const {
-    return get(0);
-  }
+  const char *StringSlice::first() const { return get(0); }
 
-  const char *StringSlice::last() const {
-    return get(len_ - 1);
-  }
+  const char *StringSlice::last() const { return get(len_ - 1); }
 
   String StringSlice::to_string() const {
     auto str = String(len_);
@@ -154,9 +128,7 @@ namespace Flock {
     return true;
   }
 
-  bool StringSlice::operator!=(const char *other) const {
-    return !(*this == other);
-  }
+  bool StringSlice::operator!=(const char *other) const { return !(*this == other); }
 
   bool StringSlice::operator==(const StringSlice &other) const {
     if (len_ != other.len_) {
@@ -172,25 +144,17 @@ namespace Flock {
     return true;
   }
 
-  bool StringSlice::operator!=(const StringSlice &other) const {
-    return !(*this == other);
-  }
+  bool StringSlice::operator!=(const StringSlice &other) const { return !(*this == other); }
 
-  const char *StringSlice::begin() const {
-    return ptr_;
-  }
+  const char *StringSlice::begin() const { return ptr_; }
 
-  const char *StringSlice::end() const {
-    return ptr_ + len_;
-  }
+  const char *StringSlice::end() const { return ptr_ + len_; }
 
   Vec<StringSlice> StringSlice::split(char delim) const {
     return split_by([&](char c) { return c == delim; });
   }
 
-  Vec<StringSlice> StringSlice::split_by_whitespace() const {
-    return split_by(is_whitespace);
-  }
+  Vec<StringSlice> StringSlice::split_by_whitespace() const { return split_by(is_whitespace); }
 
   Maybe<bool> StringSlice::to_bool() const {
     if (*this == "true") {
@@ -257,15 +221,15 @@ namespace Flock {
     if (len_ > i + 2) {
       if (ptr_[i] == '0' && ptr_[i + 1] == 'b') {
         base = 2;
-        i    += 2;
+        i += 2;
       }
       if (ptr_[i] == '0' && ptr_[i + 1] == 'o') {
         base = 8;
-        i    += 2;
+        i += 2;
       }
       if (ptr_[i] == '0' && ptr_[i + 1] == 'x') {
         base = 16;
-        i    += 2;
+        i += 2;
       }
     }
 
@@ -308,7 +272,7 @@ namespace Flock {
       if (to_lowercase(ptr_[i]) == 'e') {
         has_exp = true;
         StringSlice s(ptr_ + i + 1, len_ - i - 1);
-        Maybe n = s.to_i64();
+        Maybe       n = s.to_i64();
         if (!n) {
           return {};
         }
@@ -388,25 +352,15 @@ namespace Flock {
     chars_.push('\0');
   }
 
-  void String::release() {
-    chars_.release();
-  }
+  void String::release() { chars_.release(); }
 
-  void String::reserve(const usize capacity) {
-    return chars_.reserve(capacity);
-  }
+  void String::reserve(const usize capacity) { return chars_.reserve(capacity); }
 
-  void String::reserve_exact(const usize capacity) {
-    return chars_.reserve_exact(capacity);
-  }
+  void String::reserve_exact(const usize capacity) { return chars_.reserve_exact(capacity); }
 
-  void String::shrink_to(const usize min_capacity) {
-    return chars_.shrink_to(min_capacity + 1);
-  }
+  void String::shrink_to(const usize min_capacity) { return chars_.shrink_to(min_capacity + 1); }
 
-  void String::shrink_to_fit() {
-    return chars_.shrink_to_fit();
-  }
+  void String::shrink_to_fit() { return chars_.shrink_to_fit(); }
 
   usize String::len() const {
     if (chars_.len() == 0) {
@@ -432,41 +386,23 @@ namespace Flock {
     return chars_.capacity() - 1;
   }
 
-  Allocator *String::allocator() const {
-    return chars_.allocator();
-  }
+  Allocator *String::allocator() const { return chars_.allocator(); }
 
-  bool String::is_empty() const {
-    return len() == 0;
-  }
+  bool String::is_empty() const { return len() == 0; }
 
-  char *String::ptr() {
-    return chars_.ptr();
-  }
+  char *String::ptr() { return chars_.ptr(); }
 
-  const char *String::ptr() const {
-    return chars_.ptr();
-  }
+  const char *String::ptr() const { return chars_.ptr(); }
 
-  const char *String::c_str() const {
-    return chars_.ptr();
-  }
+  const char *String::c_str() const { return chars_.ptr(); }
 
-  bool String::starts_with(const StringSlice &str) const {
-    return as_slice().starts_with(str);
-  }
+  bool String::starts_with(const StringSlice &str) const { return as_slice().starts_with(str); }
 
-  bool String::starts_with(const char *c_str) const {
-    return as_slice().starts_with(c_str);
-  }
+  bool String::starts_with(const char *c_str) const { return as_slice().starts_with(c_str); }
 
-  bool String::ends_with(const StringSlice &str) const {
-    return as_slice().ends_with(str);
-  }
+  bool String::ends_with(const StringSlice &str) const { return as_slice().ends_with(str); }
 
-  bool String::ends_with(const char *c_str) const {
-    return as_slice().ends_with(c_str);
-  }
+  bool String::ends_with(const char *c_str) const { return as_slice().ends_with(c_str); }
 
   char *String::get(const usize idx) {
     ASSERT(idx < len(), "Out of bounds access");
@@ -478,13 +414,9 @@ namespace Flock {
     return chars_[idx];
   }
 
-  char *String::first() {
-    return is_empty() ? nullptr : chars_.first();
-  }
+  char *String::first() { return is_empty() ? nullptr : chars_.first(); }
 
-  char *String::last() {
-    return is_empty() ? nullptr : chars_.get(len() - 1);
-  }
+  char *String::last() { return is_empty() ? nullptr : chars_.get(len() - 1); }
 
   const char *String::get(const usize idx) const {
     ASSERT(idx < len(), "Out of bounds access");
@@ -496,15 +428,11 @@ namespace Flock {
     return chars_[idx];
   }
 
-  const char *String::first() const {
-    return is_empty() ? nullptr : chars_.first();
-  }
+  const char *String::first() const { return is_empty() ? nullptr : chars_.first(); }
 
-  const char *String::last() const {
-    return is_empty() ? nullptr : chars_.get(len() - 1);
-  }
+  const char *String::last() const { return is_empty() ? nullptr : chars_.get(len() - 1); }
 
-  bool String::contains(const char ch) const {\
+  bool String::contains(const char ch) const {
     for (usize i = 0; i < len(); i++) {
       if (chars_[i] == ch) {
         return true;
@@ -529,9 +457,7 @@ namespace Flock {
     }
   }
 
-  void String::push_str(const char *c_str) {
-    return push_str(StringSlice(c_str, strlen(c_str)));
-  }
+  void String::push_str(const char *c_str) { return push_str(StringSlice(c_str, strlen(c_str))); }
 
   void String::insert(const usize idx, const char ch) {
     ASSERT(idx <= len(), "Out of bounds access");
@@ -592,9 +518,7 @@ namespace Flock {
     chars_[new_len] = '\0';
   }
 
-  void String::clear() {
-    truncate(0);
-  }
+  void String::clear() { truncate(0); }
 
   void String::resize(const usize new_len, const char value) {
     chars_.pop();
@@ -719,13 +643,9 @@ namespace Flock {
     return {};
   }
 
-  Maybe<usize> String::find(const char c) const {
-    return findn(c, 0);
-  }
+  Maybe<usize> String::find(const char c) const { return findn(c, 0); }
 
-  Maybe<usize> String::rfind(const char c) const {
-    return rfindn(c, 0);
-  }
+  Maybe<usize> String::rfind(const char c) const { return rfindn(c, 0); }
 
   Maybe<usize> String::rfindn(const StringSlice string, usize n) const {
     if (string.len() > len()) {
@@ -761,29 +681,17 @@ namespace Flock {
     return {};
   }
 
-  Maybe<usize> String::find(const StringSlice string) const {
-    return findn(string, 0);
-  }
+  Maybe<usize> String::find(const StringSlice string) const { return findn(string, 0); }
 
-  Maybe<usize> String::rfind(const StringSlice string) const {
-    return rfindn(string, 0);
-  }
+  Maybe<usize> String::rfind(const StringSlice string) const { return rfindn(string, 0); }
 
-  Maybe<usize> String::rfindn(const char *c_str, usize n) const {
-    return rfindn(StringSlice(c_str), n);
-  }
+  Maybe<usize> String::rfindn(const char *c_str, usize n) const { return rfindn(StringSlice(c_str), n); }
 
-  Maybe<usize> String::findn(const char *c_str, usize n) const {
-    return findn(StringSlice(c_str), n);
-  }
+  Maybe<usize> String::findn(const char *c_str, usize n) const { return findn(StringSlice(c_str), n); }
 
-  Maybe<usize> String::find(const char *c_str) const {
-    return find(StringSlice(c_str));
-  }
+  Maybe<usize> String::find(const char *c_str) const { return find(StringSlice(c_str)); }
 
-  Maybe<usize> String::rfind(const char *c_str) const {
-    return rfind(StringSlice(c_str));
-  }
+  Maybe<usize> String::rfind(const char *c_str) const { return rfind(StringSlice(c_str)); }
 
   void String::replacen(const char c, const char replace, const usize n) {
     chars_.pop();
@@ -815,22 +723,16 @@ namespace Flock {
     chars_.push('\0');
   }
 
-  StringSlice String::as_slice() const {
-    return StringSlice(chars_.ptr(), len());
-  }
+  StringSlice String::as_slice() const { return StringSlice(chars_.ptr(), len()); }
 
   StringSlice String::get(const usize first, const usize length) const {
     ASSERT(first + length <= len(), "Out of bounds access");
     return StringSlice(chars_.ptr() + first, length);
   }
 
-  bool String::operator==(const String &other) const {
-    return chars_ == other.chars_;
-  }
+  bool String::operator==(const String &other) const { return chars_ == other.chars_; }
 
-  bool String::operator!=(const String &other) const {
-    return !(*this == other);
-  }
+  bool String::operator!=(const String &other) const { return !(*this == other); }
 
   bool String::operator==(const char *other) const {
     const usize other_len = strlen(other);
@@ -847,9 +749,7 @@ namespace Flock {
     return true;
   }
 
-  bool String::operator!=(const char *other) const {
-    return !(*this == other);
-  }
+  bool String::operator!=(const char *other) const { return !(*this == other); }
 
   String String::operator+(const StringSlice &other) const {
     String string(len() + other.len());
@@ -858,61 +758,33 @@ namespace Flock {
     return string;
   }
 
-  String String::operator+(const char *other) const {
-    return *this + StringSlice(other);
-  }
+  String String::operator+(const char *other) const { return *this + StringSlice(other); }
 
-  String::operator StringSlice() const {
-    return as_slice();
-  }
+  String::operator StringSlice() const { return as_slice(); }
 
-  char *String::begin() {
-    return chars_.begin();
-  }
+  char *String::begin() { return chars_.begin(); }
 
-  char *String::end() {
-    return chars_.begin() + len();
-  }
+  char *String::end() { return chars_.begin() + len(); }
 
-  const char *String::begin() const {
-    return chars_.begin();
-  }
+  const char *String::begin() const { return chars_.begin(); }
 
-  const char *String::end() const {
-    return chars_.begin() + len();
-  }
+  const char *String::end() const { return chars_.begin() + len(); }
 
-  Vec<StringSlice> String::split(char delim) const {
-    return as_slice().split(delim);
-  }
+  Vec<StringSlice> String::split(char delim) const { return as_slice().split(delim); }
 
-  Vec<StringSlice> String::split_by_whitespace() const {
-    return as_slice().split_by_whitespace();
-  }
+  Vec<StringSlice> String::split_by_whitespace() const { return as_slice().split_by_whitespace(); }
 
-  Maybe<bool> String::to_bool() const {
-    return as_slice().to_bool();
-  }
+  Maybe<bool> String::to_bool() const { return as_slice().to_bool(); }
 
-  Maybe<i32> String::to_i32() const {
-    return as_slice().to_i32();
-  }
+  Maybe<i32> String::to_i32() const { return as_slice().to_i32(); }
 
-  Maybe<f32> String::to_f32() const {
-    return as_slice().to_f32();
-  }
+  Maybe<f32> String::to_f32() const { return as_slice().to_f32(); }
 
-  Maybe<i64> String::to_i64() const {
-    return as_slice().to_i64();
-  }
+  Maybe<i64> String::to_i64() const { return as_slice().to_i64(); }
 
-  Maybe<f64> String::to_f64() const {
-    return as_slice().to_f64();
-  }
+  Maybe<f64> String::to_f64() const { return as_slice().to_f64(); }
 
-  Hash hash(const String &string) {
-    return hash(string.first(), string.len());
-  }
+  Hash hash(const String &string) { return hash(string.first(), string.len()); }
 
   static void ensure_decimal(char *buf, size_t cap) {
     for (const char *p = buf; *p; ++p) {
@@ -954,4 +826,4 @@ namespace Flock {
     ensure_decimal(buf, sizeof(buf));
     return String(buf);
   }
-}
+} // namespace Flock

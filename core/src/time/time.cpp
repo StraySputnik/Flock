@@ -34,37 +34,27 @@ namespace Flock::Time {
     }
   }
 
-  bool is_leap_year(const i32 year) {
-    return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-  }
+  bool is_leap_year(const i32 year) { return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0); }
 
-  i32 days_in_year(const i32 year) {
-    return is_leap_year(year) ? 366 : 365;
-  }
+  i32 days_in_year(const i32 year) { return is_leap_year(year) ? 366 : 365; }
 
-  i64 unix_now() {
-    return time(nullptr);
-  }
+  i64 unix_now() { return time(nullptr); }
 
   u64 realtime_now_ns() {
     timespec ts = {};
     clock_gettime(CLOCK_REALTIME, &ts);
-    return i64(ts.tv_sec * (i64)1'000'000'000 + ts.tv_nsec);
+    return i64(ts.tv_sec * (i64) 1'000'000'000 + ts.tv_nsec);
   }
 
   u64 monotonic_now_ns() {
     timespec ts = {};
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    return i64(ts.tv_sec * (i64)1'000'000'000 + ts.tv_nsec);
+    return i64(ts.tv_sec * (i64) 1'000'000'000 + ts.tv_nsec);
   }
 
-  DateAndTime DateAndTime::local_now() {
-    return local(unix_now());
-  }
+  DateAndTime DateAndTime::local_now() { return local(unix_now()); }
 
-  DateAndTime DateAndTime::utc_now() {
-    return utc(unix_now());
-  }
+  DateAndTime DateAndTime::utc_now() { return utc(unix_now()); }
 
   DateAndTime DateAndTime::local(const i64 unix_time) {
     tm     time{};
@@ -77,13 +67,13 @@ namespace Flock::Time {
 #endif
 
     return {
-      .year = static_cast<u16>(time.tm_year + 1900),
-      .mon  = static_cast<u8>(time.tm_mon),
-      .mday = static_cast<u8>(time.tm_mday - 1),
-      .wday = static_cast<u8>(time.tm_wday),
-      .hour = static_cast<u8>(time.tm_hour),
-      .min  = static_cast<u8>(time.tm_min),
-      .sec  = static_cast<u8>(time.tm_sec),
+        .year = static_cast<u16>(time.tm_year + 1900),
+        .mon  = static_cast<u8>(time.tm_mon),
+        .mday = static_cast<u8>(time.tm_mday - 1),
+        .wday = static_cast<u8>(time.tm_wday),
+        .hour = static_cast<u8>(time.tm_hour),
+        .min  = static_cast<u8>(time.tm_min),
+        .sec  = static_cast<u8>(time.tm_sec),
     };
   }
 
@@ -98,13 +88,13 @@ namespace Flock::Time {
 #endif
 
     return {
-      .year = static_cast<u16>(time.tm_year + 1900),
-      .mon  = static_cast<u8>(time.tm_mon),
-      .mday = static_cast<u8>(time.tm_mday - 1),
-      .wday = static_cast<u8>(time.tm_wday),
-      .hour = static_cast<u8>(time.tm_hour),
-      .min  = static_cast<u8>(time.tm_min),
-      .sec  = static_cast<u8>(time.tm_sec),
+        .year = static_cast<u16>(time.tm_year + 1900),
+        .mon  = static_cast<u8>(time.tm_mon),
+        .mday = static_cast<u8>(time.tm_mday - 1),
+        .wday = static_cast<u8>(time.tm_wday),
+        .hour = static_cast<u8>(time.tm_hour),
+        .min  = static_cast<u8>(time.tm_min),
+        .sec  = static_cast<u8>(time.tm_sec),
     };
   }
 
@@ -129,4 +119,4 @@ namespace Flock::Time {
 
     return unix_time;
   }
-}
+} // namespace Flock::Time

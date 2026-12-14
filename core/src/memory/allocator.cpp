@@ -4,24 +4,18 @@
 #include <utility>
 
 namespace Flock {
-  void *sys_alloc(usize size) {
-    return malloc(size);
-  }
+  void *sys_alloc(usize size) { return malloc(size); }
 
-  void *sys_realloc(void *allocation, usize size) {
-    return ::realloc(allocation, size);
-  }
+  void *sys_realloc(void *allocation, usize size) { return ::realloc(allocation, size); }
 
-  void sys_release(void *allocation) {
-    ::free(allocation);
-  }
+  void sys_release(void *allocation) { ::free(allocation); }
 
   namespace {
     struct AllocatorNode {
-      Allocator *    allocator = nullptr;
+      Allocator     *allocator = nullptr;
       AllocatorNode *next      = nullptr;
     };
-  }
+  } // namespace
 
   static AllocatorNode *base = nullptr;
 
@@ -69,14 +63,8 @@ namespace Flock {
     return allocator->realloc(src, src_size, dest_size, align);
   }
 
-  void *realloc_to(
-    Allocator * src_allocator,
-    Allocator * dest_allocator,
-    void *      src,
-    const usize src_size,
-    const usize dest_size,
-    const usize align
-  ) {
+  void *realloc_to(Allocator *src_allocator, Allocator *dest_allocator, void *src, const usize src_size,
+                   const usize dest_size, const usize align) {
     if (src_allocator == dest_allocator) {
       return src;
     }
@@ -162,7 +150,7 @@ namespace Flock {
     }
 
     void *ptr = ptr_ + offset_ + allocation_offset;
-    offset_   += allocation_offset + size;
+    offset_ += allocation_offset + size;
 
     return ptr;
   }
@@ -183,11 +171,7 @@ namespace Flock {
     // No-op
   }
 
-  void BumpAllocator::reset() {
-    offset_ = 0;
-  }
+  void BumpAllocator::reset() { offset_ = 0; }
 
-  void BumpAllocator::set_global() {
-    push_global(this);
-  }
-}
+  void BumpAllocator::set_global() { push_global(this); }
+} // namespace Flock

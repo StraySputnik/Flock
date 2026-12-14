@@ -1,19 +1,20 @@
 #pragma once
 
-#include "common.hpp"
 #include "collect/vec.hpp"
+#include "common.hpp"
 #include "memory/ref.hpp"
 
 namespace Flock {
   class FLK_API Event {
   public:
-    virtual        ~Event() = default;
+    virtual ~Event()             = default;
     virtual TypeID get_type_id() = 0;
   };
 
-#define EVENT(t) Flock::TypeID get_type_id() override { return Flock::get_type_id<t>(); }
+#define EVENT(t)                                                                                                       \
+  Flock::TypeID get_type_id() override { return Flock::get_type_id<t>(); }
 
-  using EventCallback = void(*)(Event *event);
+  using EventCallback = void (*)(Event *event);
   using CallbackID    = usize;
 
   class FLK_API EventHandler {
@@ -30,4 +31,4 @@ namespace Flock {
 
     void handle_events();
   };
-}
+} // namespace Flock

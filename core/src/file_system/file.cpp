@@ -25,26 +25,23 @@ namespace Flock::FileSystem {
     DWORD disposition = 0;
     switch (mode) {
       case FileMode::ReadOnly:
-        access = GENERIC_READ;
+        access      = GENERIC_READ;
         disposition = OPEN_EXISTING;
         break;
       case FileMode::WriteOnly:
-        access = GENERIC_WRITE;
+        access      = GENERIC_WRITE;
         disposition = CREATE_ALWAYS;
         break;
       case FileMode::ReadWrite:
-        access = GENERIC_READ | GENERIC_WRITE;
+        access      = GENERIC_READ | GENERIC_WRITE;
         disposition = OPEN_EXISTING;
         break;
       default:
         return {};
     }
 
-    const HANDLE handle = CreateFileA(
-      filepath.to_native_string().c_str(), access,
-      FILE_SHARE_READ, nullptr, disposition,
-      FILE_ATTRIBUTE_NORMAL, nullptr
-    );
+    const HANDLE handle = CreateFileA(filepath.to_native_string().c_str(), access, FILE_SHARE_READ, nullptr,
+                                      disposition, FILE_ATTRIBUTE_NORMAL, nullptr);
 
     if (handle == INVALID_HANDLE_VALUE) {
       return {};
@@ -81,9 +78,7 @@ namespace Flock::FileSystem {
     }
   }
 
-  bool File::is_open() const {
-    return handle_ != nullptr && handle_ != INVALID_HANDLE_VALUE;
-  }
+  bool File::is_open() const { return handle_ != nullptr && handle_ != INVALID_HANDLE_VALUE; }
 
   u64 File::size() const {
     ASSERT(is_open(), "Invalid object");
@@ -166,7 +161,8 @@ namespace Flock::FileSystem {
       case FileMode::ReadWrite:
         flags = O_RDWR;
         break;
-      default: return {};
+      default:
+        return {};
     }
 
     const i32 fd = ::open(filepath.to_native_string().c_str(), flags | O_CLOEXEC, 0644);
@@ -205,9 +201,7 @@ namespace Flock::FileSystem {
     }
   }
 
-  bool File::is_open() const {
-    return fd_ >= 0;
-  }
+  bool File::is_open() const { return fd_ >= 0; }
 
   u64 File::size() const {
     ASSERT(is_open(), "Invalid operation");
@@ -282,4 +276,4 @@ namespace Flock::FileSystem {
 
     return string;
   }
-}
+} // namespace Flock::FileSystem

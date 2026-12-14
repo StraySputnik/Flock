@@ -1,8 +1,8 @@
 #pragma once
 
-#include "common.hpp"
 #include "collect/hash_map.hpp"
 #include "collect/vec.hpp"
+#include "common.hpp"
 
 namespace Flock::ECS {
   class World;
@@ -13,8 +13,8 @@ namespace Flock::ECS {
   static constexpr ID INVALID_ENTITY_ID = MAX_U24;
 
   struct FLK_API Entity {
-    ID      id     : 24 = INVALID_ENTITY_ID;
-    Version version: 8  = 0;
+    ID      id : 24     = INVALID_ENTITY_ID;
+    Version version : 8 = 0;
   };
 
   enum class Stage : u8 {
@@ -35,7 +35,7 @@ namespace Flock::ECS {
 
     virtual void              remove(ID idx) = 0;
     virtual const Vec<usize> &sparse() const = 0;
-    virtual const Vec<ID> &   dense() const = 0;
+    virtual const Vec<ID>    &dense() const  = 0;
   };
 
   template<typename T>
@@ -79,9 +79,7 @@ namespace Flock::ECS {
       return data_.get(sparse_[idx]);
     }
 
-    bool has(ID idx) const {
-      return get(idx) != nullptr;
-    }
+    bool has(ID idx) const { return get(idx) != nullptr; }
 
     void remove(ID idx) override {
       if (idx >= sparse_.len() || sparse_[idx] == INVALID) {
@@ -99,17 +97,11 @@ namespace Flock::ECS {
       sparse_[idx] = INVALID;
     }
 
-    const Vec<usize> &sparse() const override {
-      return sparse_;
-    }
+    const Vec<usize> &sparse() const override { return sparse_; }
 
-    const Vec<ID> &dense() const override {
-      return dense_;
-    }
+    const Vec<ID> &dense() const override { return dense_; }
 
-    const Vec<T> &data() const {
-      return data_;
-    }
+    const Vec<T> &data() const { return data_; }
   };
 
   class FLK_API Registry {
@@ -167,9 +159,7 @@ namespace Flock::ECS {
       }
 
       resources_[type_id]               = new T(resource);
-      resource_interfaces_[type_id].del = [](void *res) {
-        delete static_cast<T *>(res);
-      };
+      resource_interfaces_[type_id].del = [](void *res) { delete static_cast<T *>(res); };
     }
 
     template<typename T>
@@ -325,9 +315,9 @@ namespace Flock::ECS {
     template<typename T>
     Schedule &add_system(Stage stage, SysFunc system) {
       const System sys{
-        .func      = system,
-        .mutating  = false,
-        .component = get_type_id<T>(),
+          .func      = system,
+          .mutating  = false,
+          .component = get_type_id<T>(),
       };
 
       systems_[stage].push(sys);
@@ -337,9 +327,9 @@ namespace Flock::ECS {
     template<typename T>
     Schedule &add_system(Stage stage, MutSysFunc mut_system) {
       const System sys{
-        .mut_func  = mut_system,
-        .mutating  = true,
-        .component = get_type_id<T>(),
+          .mut_func  = mut_system,
+          .mutating  = true,
+          .component = get_type_id<T>(),
       };
 
       mut_systems_[stage].push(sys);
@@ -459,9 +449,9 @@ namespace Flock::ECS {
 
     void execute(Stage stage);
   };
-}
+} // namespace Flock::ECS
 
 namespace Flock {
   using EntityID      = ECS::ID;
   using EntityVersion = ECS::Version;
-}
+} // namespace Flock

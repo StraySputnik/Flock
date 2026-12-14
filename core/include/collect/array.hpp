@@ -17,13 +17,13 @@ namespace Flock {
     Array(const Array &other) {
       static_assert(std::is_copy_constructible_v<T>, "T must be copy-constructible");
       for (usize i = 0; i < N; i++) {
-        new(array_ + i) T(other.array_[i]);
+        new (array_ + i) T(other.array_[i]);
       }
     }
 
     Array(Array &&other) noexcept {
       for (usize i = 0; i < N; i++) {
-        new(array_ + i) T(std::move(other.array_[i]));
+        new (array_ + i) T(std::move(other.array_[i]));
       }
     }
 
@@ -59,37 +59,21 @@ namespace Flock {
       }
     }
 
-    constexpr usize len() const {
-      return LEN;
-    }
+    constexpr usize len() const { return LEN; }
 
-    constexpr usize size() const {
-      return SIZE;
-    }
+    constexpr usize size() const { return SIZE; }
 
-    const T *ptr() const {
-      return array_;
-    }
+    const T *ptr() const { return array_; }
 
-    T *ptr() {
-      return array_;
-    }
+    T *ptr() { return array_; }
 
-    T &first() {
-      return array_[0];
-    }
+    T &first() { return array_[0]; }
 
-    const T &first() const {
-      return array_[0];
-    }
+    const T &first() const { return array_[0]; }
 
-    T &last() {
-      return array_[N - 1];
-    }
+    T &last() { return array_[N - 1]; }
 
-    const T &last() const {
-      return array_[N - 1];
-    }
+    const T &last() const { return array_[N - 1]; }
 
     T *get(usize idx) {
       if (idx >= N) {
@@ -185,13 +169,9 @@ namespace Flock {
       return {};
     }
 
-    Maybe<usize> find(const T &value) const {
-      return findn(value, 0);
-    }
+    Maybe<usize> find(const T &value) const { return findn(value, 0); }
 
-    Maybe<usize> rfind(const T &value) const {
-      return rfindn(value, 0);
-    }
+    Maybe<usize> rfind(const T &value) const { return rfindn(value, 0); }
 
     void replacen(const T &value, const T &replace, usize n) {
       while (n != 0) {
@@ -217,13 +197,9 @@ namespace Flock {
       }
     }
 
-    void replace(const T &value, const T &replace) {
-      return replacen(value, replace, 1);
-    }
+    void replace(const T &value, const T &replace) { return replacen(value, replace, 1); }
 
-    void rreplace(const T &value, const T &replace) {
-      return rreplacen(value, replace, 1);
-    }
+    void rreplace(const T &value, const T &replace) { return rreplacen(value, replace, 1); }
 
     void replace_all(const T &value, const T &replace) {
       auto  i = findn(value, 0);
@@ -245,24 +221,14 @@ namespace Flock {
       return true;
     }
 
-    bool operator!=(const Array &other) const {
-      return !(*this == other);
-    }
+    bool operator!=(const Array &other) const { return !(*this == other); }
 
-    T *begin() {
-      return array_;
-    }
+    T *begin() { return array_; }
 
-    T *end() {
-      return array_ + N;
-    }
+    T *end() { return array_ + N; }
 
-    const T *begin() const {
-      return array_;
-    }
+    const T *begin() const { return array_; }
 
-    const T *end() const {
-      return array_ + N;
-    }
+    const T *end() const { return array_ + N; }
   };
-}
+} // namespace Flock

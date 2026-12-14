@@ -50,11 +50,7 @@ namespace Flock::Graphics {
     return result;
   }
 
-  bool Sampler::operator==(const Sampler &other) const {
-    return memcmp(this, &other, sizeof(Sampler)) == 0;
-  }
+  bool Sampler::operator==(const Sampler &other) const { return memcmp(this, &other, sizeof(Sampler)) == 0; }
 
-  bool Sampler::operator!=(const Sampler &other) const {
-    return !(*this == other);
-  }
-}
+  bool Sampler::operator!=(const Sampler &other) const { return !(*this == other); }
+} // namespace Flock::Graphics

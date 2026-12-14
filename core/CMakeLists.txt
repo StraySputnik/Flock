@@ -1,64 +1,30 @@
 project(flock_core CXX)
 
-add_library(
-        ${PROJECT_NAME} SHARED
-        include/common.hpp
+add_library(${PROJECT_NAME} SHARED)
+
+target_sources(
+        ${PROJECT_NAME} PRIVATE
         src/common.cpp
-        include/memory/allocator.hpp
         src/memory/allocator.cpp
-        include/maybe.hpp
-        include/collect/vec.hpp
-        include/collect/string.hpp
         src/collect/string.cpp
-        include/hash.hpp
-        include/collect/hash_map.hpp
-        include/app.hpp
         src/app.cpp
-        include/platform/window.hpp
-        include/platform/sdl_window.hpp
         src/platform/sdl_window.cpp
-        include/event/event.hpp
-        include/memory/ref.hpp
         src/event/event.cpp
-        include/math/vector.hpp
-        include/math/matrix.hpp
-        include/math/math.hpp
-        include/math/quaternion.hpp
-        include/graphics/renderer.hpp
-        include/math/color.hpp
-        include/asset/asset.hpp
-        include/file_system/path.hpp
         src/file_system/path.cpp
-        include/collect/pair.hpp
-        include/file_system/file.hpp
         src/file_system/file.cpp
-        include/file_system/directory.hpp
         src/file_system/directory.cpp
-        include/debug/print.hpp
-        include/debug/log.hpp
         src/debug/log.cpp
-        include/time/time.hpp
         src/time/time.cpp
-        include/graphics/graphics.hpp
-        include/json/json.hpp
         src/json/json.cpp
-        include/serial/serial.hpp
-        include/serial/json/json_serial.hpp
         src/serial/json/json_serial.cpp
-        include/collect/array.hpp
-        include/asset/loader.hpp
         src/asset/loader.cpp
-        include/random.hpp
         src/random.cpp
-        include/graphics/webgpu_renderer.hpp
         src/graphics/webgpu_renderer.cpp
-        include/graphics/webgpu/webgpu.hpp
         src/graphics/webgpu/webgpu.cpp
         src/graphics/graphics.cpp
         src/graphics/renderer.cpp
-        include/ecs/ecs.hpp
         src/ecs/ecs.cpp
-        include/math/transform.hpp
+        src/platform/sdl.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/include)

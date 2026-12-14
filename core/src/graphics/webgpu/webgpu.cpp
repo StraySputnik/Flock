@@ -17,8 +17,8 @@ namespace Flock::Graphics::WebGPU {
       } state;
 
       WGPURequestAdapterCallbackInfo cb = {};
-      cb.mode = WGPUCallbackMode_AllowSpontaneous;
-      cb.userdata1 = &state;
+      cb.mode                           = WGPUCallbackMode_AllowSpontaneous;
+      cb.userdata1                      = &state;
       cb.callback = [](WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message, void *u1, void *) {
         auto *s = static_cast<State *>(u1);
         if (status == WGPURequestAdapterStatus_Success) {
@@ -49,8 +49,8 @@ namespace Flock::Graphics::WebGPU {
       } state;
 
       WGPURequestDeviceCallbackInfo cb = {};
-      cb.mode = WGPUCallbackMode_AllowSpontaneous;
-      cb.userdata1 = &state;
+      cb.mode                          = WGPUCallbackMode_AllowSpontaneous;
+      cb.userdata1                     = &state;
       cb.callback = [](WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message, void *u1, void *) {
         auto *s = static_cast<State *>(u1);
         if (status == WGPURequestDeviceStatus_Success) {
@@ -113,7 +113,7 @@ namespace Flock::Graphics::WebGPU {
       return nullptr;
     }
 
-    [[maybe_unused]] bool is_surface_color_format_supported(WGPUSurface   surface, WGPUAdapter adapter,
+    [[maybe_unused]] bool is_surface_color_format_supported(WGPUSurface surface, WGPUAdapter adapter,
                                                             TextureFormat format) {
       WGPUSurfaceCapabilities caps{};
       wgpuSurfaceGetCapabilities(surface, adapter, &caps);
@@ -191,13 +191,20 @@ namespace Flock::Graphics::WebGPU {
 
       ASSERT(is_surface_color_format_supported(surface, adapter, config.color_format), "Color format not supported");
       WGPUSurfaceConfiguration cfg{};
-      cfg.device      = device;
-      cfg.format      = (WGPUTextureFormat) config.color_format;
-      cfg.usage       = WGPUTextureUsage_RenderAttachment;
-      cfg.width       = (u32) config.width;
-      cfg.height      = (u32) config.height;
-      cfg.presentMode = (WGPUPresentMode) config.present_mode;
-      cfg.alphaMode   = (WGPUCompositeAlphaMode) config.alpha_mode;
+      cfg.device                 = device;
+      cfg.format                 = (WGPUTextureFormat) config.color_format;
+      cfg.usage                  = WGPUTextureUsage_RenderAttachment;
+      cfg.width                  = (u32) config.width;
+      cfg.height                 = (u32) config.height;
+      cfg.presentMode            = (WGPUPresentMode) config.present_mode;
+      cfg.alphaMode              = (WGPUCompositeAlphaMode) config.alpha_mode;
+      WGPUTextureFormat view_fmt = WGPUTextureFormat_Undefined;
+      if (!is_srgb(config.color_format)) {
+        view_fmt            = (WGPUTextureFormat) (to_srgb(config.color_format));
+        cfg.viewFormats     = &view_fmt;
+        cfg.viewFormatCount = 1;
+      }
+
       wgpuSurfaceConfigure(surface, &cfg);
     }
 
@@ -240,16 +247,14 @@ namespace Flock::Graphics::WebGPU {
           return 0;
       }
     }
-  }
+  } // namespace
 
   static WGPUInstance webgpu_instance = {};
   static WGPUAdapter  webgpu_adapter  = {};
   static WGPUDevice   webgpu_device   = {};
   static WGPUQueue    webgpu_queue    = {};
 
-  static bool is_webgpu_initialized() {
-    return webgpu_instance && webgpu_adapter && webgpu_device && webgpu_queue;
-  }
+  static bool is_webgpu_initialized() { return webgpu_instance && webgpu_adapter && webgpu_device && webgpu_queue; }
 
   static bool start_webgpu(const Window &window) {
     if (is_webgpu_initialized()) {
@@ -269,8 +274,8 @@ namespace Flock::Graphics::WebGPU {
     }
 
     WGPURequestAdapterOptions adapter_opts = {
-      .powerPreference   = WGPUPowerPreference_HighPerformance,
-      .compatibleSurface = surface,
+        .powerPreference   = WGPUPowerPreference_HighPerformance,
+        .compatibleSurface = surface,
     };
 
     WGPUAdapter adapter = request_adapter_sync(instance, &adapter_opts);
@@ -280,21 +285,57 @@ namespace Flock::Graphics::WebGPU {
       return false;
     }
 
+    static bool printed = false;
+    if (!printed) {
+      WGPUAdapterInfo info{};
+      wgpuAdapterGetInfo(adapter, &info);
+      Debug::println("[WebGPU] Device: %.*s", info.device.length, info.device.data);
+      Debug::print("%s", "[WebGPU] Backend: ");
+      switch (info.backendType) {
+        case WGPUBackendType_WebGPU:
+          Debug::println("%s", "WebGPU");
+          break;
+        case WGPUBackendType_D3D11:
+          Debug::println("%s", "D3D11");
+          break;
+        case WGPUBackendType_D3D12:
+          Debug::println("%s", "D3D12");
+          break;
+        case WGPUBackendType_Metal:
+          Debug::println("%s", "Metal");
+          break;
+        case WGPUBackendType_Vulkan:
+          Debug::println("%s", "Vulkan");
+          break;
+        case WGPUBackendType_OpenGL:
+          Debug::println("%s", "OpenGL");
+          break;
+        case WGPUBackendType_OpenGLES:
+          Debug::println("%s", "OpenGLES");
+          break;
+        default:
+          Debug::println("%s", "Unknown");
+          break;
+      }
+
+      printed = true;
+    }
+
     WGPUDeviceDescriptor device_desc                 = {};
-    device_desc.uncapturedErrorCallbackInfo.callback =
-        [](WGPUDevice const *, WGPUErrorType type, WGPUStringView msg, void *, void *) {
-          Debug::eprintln("[WebGPU Error]\n%.*s", (int) msg.length, msg.data);
-          PANIC();
-        };
+    device_desc.uncapturedErrorCallbackInfo.callback = [](WGPUDevice const *, WGPUErrorType type, WGPUStringView msg,
+                                                          void *, void *) {
+      Debug::eprintln("[WebGPU Error]\n%.*s", (int) msg.length, msg.data);
+      PANIC();
+    };
 
     device_desc.deviceLostCallbackInfo.mode     = WGPUCallbackMode_AllowSpontaneous;
-    device_desc.deviceLostCallbackInfo.callback =
-        [](WGPUDevice const *device, WGPUDeviceLostReason reason, WGPUStringView msg, void *, void *) {
-          if (reason == WGPUDeviceLostReason_FailedCreation) {
-            Debug::eprintln("Failed to create WebGPU device:\n%.*s", (int) msg.length, msg.data);
-            PANIC();
-          }
-        };
+    device_desc.deviceLostCallbackInfo.callback = [](WGPUDevice const *device, WGPUDeviceLostReason reason,
+                                                     WGPUStringView msg, void *, void *) {
+      if (reason == WGPUDeviceLostReason_FailedCreation) {
+        Debug::eprintln("Failed to create WebGPU device:\n%.*s", (int) msg.length, msg.data);
+        PANIC();
+      }
+    };
 
     WGPUDevice device = request_device_sync(instance, adapter, &device_desc);
     if (!device) {
@@ -339,13 +380,35 @@ namespace Flock::Graphics::WebGPU {
 
   VertexLayout &VertexLayout::push(usize shader_location, VertexFormat format) {
     VertexAttribute attr{
-      .offset          = stride(),
-      .shader_location = shader_location,
-      .format          = format,
+        .offset          = stride(),
+        .shader_location = shader_location,
+        .format          = format,
     };
 
     attributes.push(attr);
     return *this;
+  }
+
+  bool is_srgb(TextureFormat format) {
+    return format == TextureFormat::RGBA8UNSrgb || format == TextureFormat::BGRA8UNSrgb;
+  }
+
+  TextureFormat to_srgb(TextureFormat format) {
+    switch (format) {
+      case TextureFormat::RGBA8S:
+      case TextureFormat::RGBA8SN:
+      case TextureFormat::RGBA16U:
+      case TextureFormat::RGBA8UN:
+        return TextureFormat::RGBA8UNSrgb;
+      case TextureFormat::BGRA8U:
+        return TextureFormat::BGRA8UNSrgb;
+      default:
+        return TextureFormat::None;
+    }
+  }
+
+  bool is_depth(TextureFormat format) {
+    return format == TextureFormat::Depth16UN || format == TextureFormat::Depth24 || format == TextureFormat::Depth32F;
   }
 
   usize VertexLayout::stride() const {
@@ -364,48 +427,18 @@ namespace Flock::Graphics::WebGPU {
     return max_offset + last_attr_size;
   }
 
-  BindGroupLayout &BindGroupLayout::uniform(usize slot, usize size) {
-    uniforms.push({.binding = slot, .size = size, .vertex = true, .fragment = true});
+  BindGroupLayout &BindGroupLayout::uniform(UniformEntry entry) {
+    uniforms.push(entry);
     return *this;
   }
 
-  BindGroupLayout &BindGroupLayout::vs_uniform(usize slot, usize size) {
-    uniforms.push({.binding = slot, .size = size, .vertex = true, .fragment = false});
+  BindGroupLayout &BindGroupLayout::texture(TextureEntry entry) {
+    textures.push(entry);
     return *this;
   }
 
-  BindGroupLayout &BindGroupLayout::fs_uniform(usize slot, usize size) {
-    uniforms.push({.binding = slot, .size = size, .vertex = false, .fragment = true});
-    return *this;
-  }
-
-  BindGroupLayout &BindGroupLayout::texture(usize slot, TextureSampleType sample_type) {
-    textures.push({.binding = slot, .sample_type = sample_type, .vertex = true, .fragment = true});
-    return *this;
-  }
-
-  BindGroupLayout &BindGroupLayout::vs_texture(usize slot, TextureSampleType sample_type) {
-    textures.push({.binding = slot, .sample_type = sample_type, .vertex = true, .fragment = false});
-    return *this;
-  }
-
-  BindGroupLayout &BindGroupLayout::fs_texture(usize slot, TextureSampleType sample_type) {
-    textures.push({.binding = slot, .sample_type = sample_type, .vertex = false, .fragment = true});
-    return *this;
-  }
-
-  BindGroupLayout &BindGroupLayout::sampler(usize slot) {
-    samplers.push({.binding = slot, .vertex = true, .fragment = true});
-    return *this;
-  }
-
-  BindGroupLayout &BindGroupLayout::vs_sampler(usize slot) {
-    samplers.push({.binding = slot, .vertex = true, .fragment = false});
-    return *this;
-  }
-
-  BindGroupLayout &BindGroupLayout::fs_sampler(usize slot) {
-    samplers.push({.binding = slot, .vertex = false, .fragment = true});
+  BindGroupLayout &BindGroupLayout::sampler(SamplerEntry entry) {
+    samplers.push(entry);
     return *this;
   }
 
@@ -440,10 +473,7 @@ namespace Flock::Graphics::WebGPU {
   }
 
   void *BindGroupLayout::into_webgpu() const {
-    if (!is_webgpu_initialized()) {
-      return nullptr;
-    }
-
+    ASSERT(is_webgpu_initialized(), "WebGPU not initialized");
     Vec<WGPUBindGroupLayoutEntry> bind_group_entries{};
     for (auto [binding, size, vertex, fragment]: uniforms) {
       WGPUBindGroupLayoutEntry entry{};
@@ -454,20 +484,21 @@ namespace Flock::Graphics::WebGPU {
       bind_group_entries.push(entry);
     }
 
-    for (auto [binding, sample_type, vertex, fragment]: textures) {
+    for (auto [binding, sample_type, dimension, vertex, fragment]: textures) {
       WGPUBindGroupLayoutEntry entry{};
       entry.binding               = binding;
       entry.visibility            = WGPUShaderStage_Vertex * vertex | WGPUShaderStage_Fragment * fragment;
       entry.texture.sampleType    = (WGPUTextureSampleType) sample_type;
-      entry.texture.viewDimension = WGPUTextureViewDimension_2D;
+      entry.texture.viewDimension = (WGPUTextureViewDimension) dimension;
+      entry.texture.multisampled  = WGPU_FALSE;
       bind_group_entries.push(entry);
     }
 
-    for (auto [binding, vertex, fragment]: samplers) {
+    for (auto [binding, type, vertex, fragment]: samplers) {
       WGPUBindGroupLayoutEntry entry{};
       entry.binding      = binding;
       entry.visibility   = WGPUShaderStage_Vertex * vertex | WGPUShaderStage_Fragment * fragment;
-      entry.sampler.type = WGPUSamplerBindingType_Filtering;
+      entry.sampler.type = (WGPUSamplerBindingType) type;
       bind_group_entries.push(entry);
     }
 
@@ -480,6 +511,38 @@ namespace Flock::Graphics::WebGPU {
     }
 
     return layout;
+  }
+
+  Vec<TextureFormat> Surface::supported_color_formats(const Window &window) {
+    if (surface_count_ == 0) {
+      if (!start_webgpu(window)) {
+        return {};
+      }
+    }
+
+    WGPUSurface wgpu_surface = create_surface(webgpu_instance, window.native_window());
+    if (!wgpu_surface) {
+      if (surface_count_ == 0) {
+        stop_webgpu();
+      }
+
+      return {};
+    }
+
+    WGPUSurfaceCapabilities caps{};
+    wgpuSurfaceGetCapabilities(wgpu_surface, webgpu_adapter, &caps);
+    wgpuSurfaceRelease(wgpu_surface);
+    if (surface_count_ == 0) {
+      stop_webgpu();
+    }
+
+    Vec<TextureFormat> formats{caps.formatCount};
+    for (usize i = 0; i < caps.formatCount; i++) {
+      TextureFormat fmt = TextureFormat(caps.formats[i]);
+      formats.push(fmt);
+    }
+
+    return formats;
   }
 
   Maybe<Surface> Surface::make(const Window &window, SurfaceConfig config) {
@@ -546,22 +609,16 @@ namespace Flock::Graphics::WebGPU {
     }
   }
 
-  void *Surface::ptr() const {
-    return webgpu_surface_;
-  }
+  void *Surface::ptr() const { return webgpu_surface_; }
 
-  TextureFormat Surface::color_format() const {
-    return config_.color_format;
-  }
+  TextureFormat Surface::color_format() const { return config_.color_format; }
 
   void Surface::configure(SurfaceConfig config) {
     configure_surface((WGPUSurface) webgpu_surface_, webgpu_adapter, webgpu_device, config);
     config_ = config;
   }
 
-  void Surface::present() const {
-    wgpuSurfacePresent((WGPUSurface) webgpu_surface_);
-  }
+  void Surface::present() const { wgpuSurfacePresent((WGPUSurface) webgpu_surface_); }
 
   Maybe<RenderPipeline> RenderPipeline::compile(RenderPipelineConfig config) {
     ASSERT(is_webgpu_initialized(), "WebGPU not initialized");
@@ -588,13 +645,11 @@ namespace Flock::Graphics::WebGPU {
     blend_state.alpha.operation = (WGPUBlendOperation) config.blend.alpha.op;
 
     WGPUColorTargetState color_target_state{};
-    color_target_state.format    = (WGPUTextureFormat) config.color_format;
-    color_target_state.blend     = &blend_state;
+    color_target_state.format = (WGPUTextureFormat) config.color_format;
+    color_target_state.blend  = &blend_state;
     color_target_state.writeMask =
-        config.write_mask.r * WGPUColorWriteMask_Red |
-        config.write_mask.g * WGPUColorWriteMask_Green |
-        config.write_mask.b * WGPUColorWriteMask_Blue |
-        config.write_mask.a * WGPUColorWriteMask_Alpha;
+        config.write_mask.r * WGPUColorWriteMask_Red | config.write_mask.g * WGPUColorWriteMask_Green |
+        config.write_mask.b * WGPUColorWriteMask_Blue | config.write_mask.a * WGPUColorWriteMask_Alpha;
 
     WGPUDepthStencilState depth_stencil_state{};
     depth_stencil_state.format              = (WGPUTextureFormat) config.depth_format;
@@ -664,11 +719,16 @@ namespace Flock::Graphics::WebGPU {
     WGPUPipelineLayout layout        = wgpuDeviceCreatePipelineLayout(webgpu_device, &layout_desc);
 
     WGPURenderPipelineDescriptor render_pipeline_desc{};
-    render_pipeline_desc.vertex      = vertex_state;
-    render_pipeline_desc.primitive   = primitive_state;
-    render_pipeline_desc.fragment    = &fragment_state;
-    render_pipeline_desc.multisample = multisample_state;
-    render_pipeline_desc.layout      = layout;
+    render_pipeline_desc.vertex    = vertex_state;
+    render_pipeline_desc.primitive = primitive_state;
+    render_pipeline_desc.fragment  = nullptr;
+    if (config.fragment) {
+      render_pipeline_desc.fragment = &fragment_state;
+    }
+
+    render_pipeline_desc.multisample  = multisample_state;
+    render_pipeline_desc.layout       = layout;
+    render_pipeline_desc.depthStencil = nullptr;
     if (config.depth_enabled) {
       render_pipeline_desc.depthStencil = &depth_stencil_state;
     }
@@ -701,7 +761,8 @@ namespace Flock::Graphics::WebGPU {
     }
 
     if (webgpu_pipeline_) {
-      wgpuRenderPipelineRelease((WGPURenderPipeline) webgpu_pipeline_);;
+      wgpuRenderPipelineRelease((WGPURenderPipeline) webgpu_pipeline_);
+      ;
     }
 
     webgpu_pipeline_       = other.webgpu_pipeline_;
@@ -712,13 +773,12 @@ namespace Flock::Graphics::WebGPU {
 
   RenderPipeline::~RenderPipeline() {
     if (webgpu_pipeline_) {
-      wgpuRenderPipelineRelease((WGPURenderPipeline) webgpu_pipeline_);;
+      wgpuRenderPipelineRelease((WGPURenderPipeline) webgpu_pipeline_);
+      ;
     }
   }
 
-  void *RenderPipeline::ptr() const {
-    return webgpu_pipeline_;
-  }
+  void *RenderPipeline::ptr() const { return webgpu_pipeline_; }
 
   Maybe<Buffer> Buffer::make(BufferConfig config) {
     ASSERT(is_webgpu_initialized(), "WebGPU not initialized");
@@ -726,12 +786,9 @@ namespace Flock::Graphics::WebGPU {
     WGPUBufferDescriptor desc{};
     desc.size             = config.size;
     desc.mappedAtCreation = false;
-    desc.usage            =
-        config.copy_dst * WGPUBufferUsage_CopyDst |
-        config.copy_src * WGPUBufferUsage_CopySrc |
-        config.vertex * WGPUBufferUsage_Vertex |
-        config.index * WGPUBufferUsage_Index |
-        config.uniform * WGPUBufferUsage_Uniform;
+    desc.usage            = config.copy_dst * WGPUBufferUsage_CopyDst | config.copy_src * WGPUBufferUsage_CopySrc |
+                 config.vertex * WGPUBufferUsage_Vertex | config.index * WGPUBufferUsage_Index |
+                 config.uniform * WGPUBufferUsage_Uniform;
     WGPUBuffer buf = wgpuDeviceCreateBuffer(webgpu_device, &desc);
     if (!buf) {
       return {};
@@ -773,33 +830,19 @@ namespace Flock::Graphics::WebGPU {
     }
   }
 
-  void *Buffer::ptr() const {
-    return webgpu_buffer_;
-  }
+  void *Buffer::ptr() const { return webgpu_buffer_; }
 
-  usize Buffer::size() const {
-    return wgpuBufferGetSize((WGPUBuffer) webgpu_buffer_);
-  }
+  usize Buffer::size() const { return wgpuBufferGetSize((WGPUBuffer) webgpu_buffer_); }
 
-  bool Buffer::is_writable() const {
-    return config_.copy_dst;
-  }
+  bool Buffer::is_writable() const { return config_.copy_dst; }
 
-  bool Buffer::is_readable() const {
-    return config_.copy_src;
-  }
+  bool Buffer::is_readable() const { return config_.copy_src; }
 
-  bool Buffer::is_vertex() const {
-    return config_.vertex;
-  }
+  bool Buffer::is_vertex() const { return config_.vertex; }
 
-  bool Buffer::is_index() const {
-    return config_.index;
-  }
+  bool Buffer::is_index() const { return config_.index; }
 
-  bool Buffer::is_uniform() const {
-    return config_.uniform;
-  }
+  bool Buffer::is_uniform() const { return config_.uniform; }
 
   void Buffer::write(const void *data, usize size, usize offset) const {
     wgpuQueueWriteBuffer(webgpu_queue, (WGPUBuffer) webgpu_buffer_, offset, data, size);
@@ -812,39 +855,22 @@ namespace Flock::Graphics::WebGPU {
       return {};
     }
 
-    WGPUTexture               target = result.texture;
-    WGPUTextureViewDescriptor target_view_desc{};
-    target_view_desc.format          = wgpuTextureGetFormat(target);
-    target_view_desc.arrayLayerCount = 1;
-    target_view_desc.baseArrayLayer  = 0;
-    target_view_desc.mipLevelCount   = 1;
-    target_view_desc.baseMipLevel    = 0;
-    target_view_desc.aspect          = WGPUTextureAspect_All;
-    target_view_desc.dimension       = WGPUTextureViewDimension_2D;
-    target_view_desc.usage           = WGPUTextureUsage_RenderAttachment;
-
-    WGPUTextureView target_view = wgpuTextureCreateView(target, &target_view_desc);
-    if (!target_view) {
-      wgpuTextureRelease(target);
-      return {};
-    }
-
+    WGPUTexture   target = result.texture;
     TextureConfig config{
-      .width             = wgpuTextureGetWidth(target),
-      .height            = wgpuTextureGetHeight(target),
-      .format            = surface.color_format(),
-      .multisample_count = 1,
-      .mip_level_count   = 1,
-      .binding           = false,
-      .copy_dst          = false,
-      .copy_src          = false,
-      .render            = true,
+        .width             = wgpuTextureGetWidth(target),
+        .height            = wgpuTextureGetHeight(target),
+        .format            = surface.color_format(),
+        .multisample_count = 1,
+        .mip_level_count   = 1,
+        .binding           = false,
+        .copy_dst          = false,
+        .copy_src          = false,
+        .render            = true,
     };
 
     Texture tex{};
-    tex.webgpu_texture_      = target;
-    tex.webgpu_texture_view_ = target_view;
-    tex.config_              = config;
+    tex.webgpu_texture_ = target;
+    tex.config_         = config;
     return tex;
   }
 
@@ -857,45 +883,46 @@ namespace Flock::Graphics::WebGPU {
     desc.sampleCount   = config.multisample_count;
     desc.mipLevelCount = config.mip_level_count;
     desc.format        = (WGPUTextureFormat) config.format;
-    desc.usage         =
-        config.binding * WGPUTextureUsage_TextureBinding |
-        config.copy_dst * WGPUTextureUsage_CopyDst |
-        config.copy_src * WGPUTextureUsage_CopySrc |
-        config.render * WGPUTextureUsage_RenderAttachment;
+    desc.usage         = config.binding * WGPUTextureUsage_TextureBinding | config.copy_dst * WGPUTextureUsage_CopyDst |
+                 config.copy_src * WGPUTextureUsage_CopySrc | config.render * WGPUTextureUsage_RenderAttachment;
     WGPUTexture texture = wgpuDeviceCreateTexture(webgpu_device, &desc);
     if (!texture) {
       return {};
     }
 
-    WGPUTextureViewDescriptor view_desc{};
-    view_desc.aspect          = WGPUTextureAspect_All;
-    view_desc.baseArrayLayer  = 0;
-    view_desc.arrayLayerCount = config.layer_count;
-    view_desc.baseMipLevel    = 0;
-    view_desc.mipLevelCount   = config.mip_level_count;
-    view_desc.dimension       = WGPUTextureViewDimension_2D;
-    view_desc.format          = desc.format;
-    view_desc.usage           = wgpuTextureGetUsage(texture);
-    WGPUTextureView view      = wgpuTextureCreateView(texture, &view_desc);
-    if (!view) {
-      wgpuTextureRelease(texture);
+    Texture tex{};
+    tex.webgpu_texture_ = texture;
+    tex.config_         = config;
+    return tex;
+  }
+
+  Maybe<Texture> Texture::white(TextureConfig config) { return single_color(config, Color4u8::white()); }
+
+  Maybe<Texture> Texture::black(TextureConfig config) { return single_color(config, Color4u8::black()); }
+
+  Maybe<Texture> Texture::single_color(TextureConfig config, Color4u8 color) {
+    Maybe tex = make(config);
+    if (!tex) {
       return {};
     }
 
-    Texture tex{};
-    tex.webgpu_texture_      = texture;
-    tex.webgpu_texture_view_ = view;
-    tex.config_              = config;
+    Vec<Color4u8> pixels = Vec<Color4u8>(config.width * config.height);
+    pixels.resize(config.width * config.height, color);
+
+    TextureWriteConfig cfg{
+        .pixel_count    = config.width * config.height,
+        .pixels_per_row = config.width,
+    };
+
+    tex->write(pixels.ptr(), cfg);
     return tex;
   }
 
   Texture::Texture(Texture &&other) noexcept {
-    webgpu_texture_            = other.webgpu_texture_;
-    webgpu_texture_view_       = other.webgpu_texture_view_;
-    config_                    = other.config_;
-    other.webgpu_texture_      = nullptr;
-    other.webgpu_texture_view_ = nullptr;
-    other.config_              = {};
+    webgpu_texture_       = other.webgpu_texture_;
+    config_               = other.config_;
+    other.webgpu_texture_ = nullptr;
+    other.config_         = {};
   }
 
   Texture &Texture::operator=(Texture &&other) noexcept {
@@ -906,16 +933,11 @@ namespace Flock::Graphics::WebGPU {
     if (webgpu_texture_) {
       wgpuTextureRelease((WGPUTexture) webgpu_texture_);
     }
-    if (webgpu_texture_view_) {
-      wgpuTextureViewRelease((WGPUTextureView) webgpu_texture_view_);
-    }
 
-    webgpu_texture_            = other.webgpu_texture_;
-    webgpu_texture_view_       = other.webgpu_texture_view_;
-    config_                    = other.config_;
-    other.webgpu_texture_      = nullptr;
-    other.webgpu_texture_view_ = nullptr;
-    other.config_              = {};
+    webgpu_texture_       = other.webgpu_texture_;
+    config_               = other.config_;
+    other.webgpu_texture_ = nullptr;
+    other.config_         = {};
 
     return *this;
   }
@@ -924,42 +946,23 @@ namespace Flock::Graphics::WebGPU {
     if (webgpu_texture_) {
       wgpuTextureRelease((WGPUTexture) webgpu_texture_);
     }
-    if (webgpu_texture_view_) {
-      wgpuTextureViewRelease((WGPUTextureView) webgpu_texture_view_);
-    }
   }
 
-  void *Texture::ptr() const {
-    return webgpu_texture_;
-  }
+  void *Texture::ptr() const { return webgpu_texture_; }
 
-  void *Texture::view() const {
-    return webgpu_texture_view_;
-  }
+  u32 Texture::width() const { return config_.width; }
 
-  u32 Texture::width() const {
-    return config_.width;
-  }
+  u32 Texture::height() const { return config_.height; }
 
-  u32 Texture::height() const {
-    return config_.height;
-  }
+  u32 Texture::layer_count() const { return config_.layer_count; }
 
-  u32 Texture::layer_count() const {
-    return config_.layer_count;
-  }
+  TextureFormat Texture::format() const { return config_.format; }
 
-  TextureFormat Texture::format() const {
-    return config_.format;
-  }
+  u8 Texture::format_size() const { return WebGPU::format_size(config_.format); }
 
-  u8 Texture::format_size() const {
-    return WebGPU::format_size(config_.format);
-  }
+  u8 Texture::multisample_count() const { return config_.multisample_count; }
 
-  u8 Texture::mip_level_count() const {
-    return config_.mip_level_count;
-  }
+  u8 Texture::mip_level_count() const { return config_.mip_level_count; }
 
   void Texture::write(const void *pixel_data, TextureWriteConfig config) const {
     // Arguments telling which part of the texture we upload to
@@ -985,13 +988,68 @@ namespace Flock::Graphics::WebGPU {
     }
 
     WGPUExtent3D write_size{
-      .width              = config.aspect_x,
-      .height             = config.aspect_y,
-      .depthOrArrayLayers = 1,
+        .width              = config.aspect_x,
+        .height             = config.aspect_y,
+        .depthOrArrayLayers = 1,
     };
 
     wgpuQueueWriteTexture(webgpu_queue, &dest, pixel_data, config.pixel_count * format_size(), &source, &write_size);
   }
+
+  Maybe<TextureView> TextureView::make(const Texture &texture, TextureViewConfig config) {
+    WGPUTextureViewDescriptor view_desc{};
+    view_desc.aspect          = WGPUTextureAspect_All;
+    view_desc.baseArrayLayer  = config.array_layer;
+    view_desc.arrayLayerCount = texture.layer_count();
+    view_desc.baseMipLevel    = config.mip_level;
+    view_desc.mipLevelCount   = texture.mip_level_count();
+    view_desc.dimension       = (WGPUTextureViewDimension) config.dimension;
+    view_desc.format = (WGPUTextureFormat) (config.format == TextureFormat::None ? texture.format() : config.format);
+    view_desc.usage  = wgpuTextureGetUsage((WGPUTexture) texture.ptr());
+    WGPUTextureView view = wgpuTextureCreateView((WGPUTexture) texture.ptr(), &view_desc);
+    if (!view) {
+      return {};
+    }
+
+    TextureView texture_view{};
+    texture_view.webgpu_view_ = view;
+    texture_view.config_      = config;
+    return texture_view;
+  }
+
+  TextureView::TextureView(TextureView &&other) noexcept {
+    webgpu_view_       = other.webgpu_view_;
+    config_            = other.config_;
+    other.webgpu_view_ = nullptr;
+    other.config_      = {};
+  }
+
+  TextureView &TextureView::operator=(TextureView &&other) noexcept {
+    if (this == &other) {
+      return *this;
+    }
+
+    if (webgpu_view_) {
+      wgpuTextureViewRelease((WGPUTextureView) webgpu_view_);
+    }
+
+    webgpu_view_       = other.webgpu_view_;
+    config_            = other.config_;
+    other.webgpu_view_ = nullptr;
+    other.config_      = {};
+
+    return *this;
+  }
+
+  TextureView::~TextureView() {
+    if (!webgpu_view_) {
+      return;
+    }
+
+    wgpuTextureViewRelease((WGPUTextureView) webgpu_view_);
+  }
+
+  void *TextureView::ptr() const { return webgpu_view_; }
 
   Maybe<Sampler> Sampler::make(SamplerConfig config) {
     WGPUSamplerDescriptor desc{};
@@ -1003,7 +1061,7 @@ namespace Flock::Graphics::WebGPU {
     desc.mipmapFilter  = (WGPUMipmapFilterMode) config.mipmap_filter;
     desc.lodMinClamp   = 0.0f;
     desc.lodMaxClamp   = f32(config.mip_level_count);
-    desc.compare       = WGPUCompareFunction_Undefined;
+    desc.compare       = (WGPUCompareFunction) config.compare_func;
     desc.maxAnisotropy = 1;
 
     WGPUSampler sampler = wgpuDeviceCreateSampler(webgpu_device, &desc);
@@ -1042,79 +1100,23 @@ namespace Flock::Graphics::WebGPU {
     }
   }
 
-  void *Sampler::ptr() const {
-    return webgpu_sampler_;
-  }
+  void *Sampler::ptr() const { return webgpu_sampler_; }
 
-  Maybe<RenderView> RenderView::make(Texture &target, RenderViewConfig config) {
-    ASSERT(is_webgpu_initialized(), "WebGPU not initialized");
-    ASSERT(config.multisample_count == 1 || config.multisample_count == 4, "Multisample count not supported");
+  void RenderView::set_color(TextureView &color) { target_ = &color; }
 
-    Maybe<Texture> depth = {};
-    if (config.depth_enabled) {
-      depth = Texture::make({
-        .width             = target.width(),
-        .height            = target.height(),
-        .format            = config.depth_format,
-        .multisample_count = config.multisample_count,
-        .mip_level_count   = 1,
-        .render            = true,
-      });
+  void RenderView::set_depth(TextureView &depth) { depth_ = &depth; }
 
-      if (!depth) {
-        return {};
-      }
-    }
+  void RenderView::set_msaa(TextureView &msaa) { msaa_ = &msaa; }
 
-    Maybe<Texture> msaa = {};
-    if (config.multisample_count > 1) {
-      msaa = Texture::make({
-        .width             = target.width(),
-        .height            = target.height(),
-        .format            = target.format(),
-        .multisample_count = config.multisample_count,
-        .mip_level_count   = 1,
-        .render            = true,
-      });
+  const TextureView *RenderView::color() const { return target_; }
 
-      if (!msaa) {
-        return {};
-      }
-    }
+  const TextureView *RenderView::depth() const { return depth_; }
 
-    RenderView view(target);
-    if (config.depth_enabled) {
-      view.depth_ = depth.move();
-    }
-    if (config.multisample_count > 1) {
-      view.msaa_ = msaa.move();
-    }
-    return view;
-  }
-
-  const Texture &RenderView::target() const {
-    return *target_;
-  }
-
-  const Texture *RenderView::depth() const {
-    if (depth_.has_value()) {
-      return &depth_.get();
-    }
-
-    return nullptr;
-  }
-
-  const Texture *RenderView::msaa() const {
-    if (msaa_.has_value()) {
-      return &msaa_.get();
-    }
-
-    return nullptr;
-  }
+  const TextureView *RenderView::msaa() const { return msaa_; }
 
   BindGroup BindGroup::begin(const BindGroupLayout &layout) {
     return BindGroup{
-      .layout = layout,
+        .layout = layout,
     };
   }
 
@@ -1124,21 +1126,16 @@ namespace Flock::Graphics::WebGPU {
     }
 
     ASSERT(layout.has_uniform(slot), "Slot does not exist");
-    uniforms.push({
-      .binding = slot,
-      .buffer  = &buffer,
-      .offset  = offset,
-      .size    = size
-    });
+    uniforms.push({.binding = slot, .buffer = &buffer, .offset = offset, .size = size});
 
     return *this;
   }
 
-  BindGroup &BindGroup::texture(usize slot, Texture &texture) {
+  BindGroup &BindGroup::texture(usize slot, TextureView &texture) {
     ASSERT(layout.has_texture(slot), "Slot does not exist");
     textures.push({
-      .binding = slot,
-      .texture = &texture,
+        .binding = slot,
+        .texture = &texture,
     });
 
     return *this;
@@ -1147,8 +1144,8 @@ namespace Flock::Graphics::WebGPU {
   BindGroup &BindGroup::sampler(usize slot, Sampler &sampler) {
     ASSERT(layout.has_sampler(slot), "Slot does not exist");
     samplers.push({
-      .binding = slot,
-      .sampler = &sampler,
+        .binding = slot,
+        .sampler = &sampler,
     });
 
     return *this;
@@ -1179,7 +1176,7 @@ namespace Flock::Graphics::WebGPU {
     for (auto [binding, texture]: textures) {
       WGPUBindGroupEntry entry{};
       entry.binding     = binding;
-      entry.textureView = (WGPUTextureView) texture->view();
+      entry.textureView = (WGPUTextureView) texture->ptr();
       entries.push(entry);
     }
 
@@ -1214,34 +1211,48 @@ namespace Flock::Graphics::WebGPU {
 
     auto [r, g, b, a] = config.clear_color.normalized();
 
-    WGPURenderPassColorAttachment color_attachment{};
-    color_attachment.clearValue = WGPUColor{.r = r, .g = g, .b = b, .a = a};
-    color_attachment.loadOp     = config.load.color_attach ? WGPULoadOp_Clear : WGPULoadOp_Load;
-    color_attachment.storeOp    = config.store.color_attach ? WGPUStoreOp_Store : WGPUStoreOp_Discard;
-    color_attachment.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
-    if (view.msaa()) {
-      color_attachment.view          = (WGPUTextureView) view.msaa()->view();
-      color_attachment.resolveTarget = (WGPUTextureView) view.target().view();
-    } else {
-      color_attachment.view          = (WGPUTextureView) view.target().view();
-      color_attachment.resolveTarget = nullptr;
-    }
-
     WGPURenderPassDescriptor render_pass_desc{};
-    render_pass_desc.colorAttachmentCount   = 1;
-    render_pass_desc.colorAttachments       = &color_attachment;
+    render_pass_desc.colorAttachmentCount   = 0;
+    render_pass_desc.colorAttachments       = nullptr;
     render_pass_desc.depthStencilAttachment = nullptr;
 
+    WGPURenderPassColorAttachment color_attachment{};
+    if (config.color_attach) {
+      if (!view.color()) {
+        return {};
+      }
+
+      color_attachment.clearValue = WGPUColor{.r = r, .g = g, .b = b, .a = a};
+      color_attachment.loadOp     = config.load.color_attach ? WGPULoadOp_Clear : WGPULoadOp_Load;
+      color_attachment.storeOp    = config.store.color_attach ? WGPUStoreOp_Store : WGPUStoreOp_Discard;
+      color_attachment.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
+      if (view.msaa()) {
+        color_attachment.view          = (WGPUTextureView) view.msaa()->ptr();
+        color_attachment.resolveTarget = (WGPUTextureView) view.color()->ptr();
+      } else {
+        color_attachment.view          = (WGPUTextureView) view.color()->ptr();
+        color_attachment.resolveTarget = nullptr;
+      }
+
+      render_pass_desc.colorAttachmentCount = 1;
+      render_pass_desc.colorAttachments     = &color_attachment;
+    }
+
     WGPURenderPassDepthStencilAttachment depth_stencil_attachment{};
-    if (view.depth()) {
-      depth_stencil_attachment.view              = (WGPUTextureView) view.depth()->view();
+    if (config.depth_attach) {
+      if (!view.depth()) {
+        return {};
+      }
+
+      depth_stencil_attachment.view              = (WGPUTextureView) view.depth()->ptr();
       depth_stencil_attachment.depthClearValue   = config.clear_depth;
       depth_stencil_attachment.depthLoadOp       = config.load.depth_attach ? WGPULoadOp_Clear : WGPULoadOp_Load;
       depth_stencil_attachment.depthStoreOp      = config.store.depth_attach ? WGPUStoreOp_Store : WGPUStoreOp_Discard;
       depth_stencil_attachment.depthReadOnly     = !config.depth_write;
       depth_stencil_attachment.stencilClearValue = 0;
       depth_stencil_attachment.stencilReadOnly   = true;
-      render_pass_desc.depthStencilAttachment    = &depth_stencil_attachment;
+
+      render_pass_desc.depthStencilAttachment = &depth_stencil_attachment;
     }
 
     WGPURenderPassEncoder render_pass_encoder = wgpuCommandEncoderBeginRenderPass(command_encoder, &render_pass_desc);
@@ -1293,75 +1304,46 @@ namespace Flock::Graphics::WebGPU {
   }
 
   RenderPass &RenderPass::set_pipeline(const RenderPipeline &pipeline) {
-    wgpuRenderPassEncoderSetPipeline(
-      (WGPURenderPassEncoder) webgpu_render_pass_encoder_,
-      (WGPURenderPipeline) pipeline.ptr()
-    );
+    wgpuRenderPassEncoderSetPipeline((WGPURenderPassEncoder) webgpu_render_pass_encoder_,
+                                     (WGPURenderPipeline) pipeline.ptr());
 
     return *this;
   }
 
   RenderPass &RenderPass::set_vertex_buffer(usize slot, const Buffer &buffer) {
     ASSERT(buffer.is_vertex(), "Invalid parameter");
-    wgpuRenderPassEncoderSetVertexBuffer(
-      (WGPURenderPassEncoder) webgpu_render_pass_encoder_,
-      slot,
-      (WGPUBuffer) buffer.ptr(),
-      0,
-      wgpuBufferGetSize((WGPUBuffer) buffer.ptr())
-    );
+    wgpuRenderPassEncoderSetVertexBuffer((WGPURenderPassEncoder) webgpu_render_pass_encoder_, slot,
+                                         (WGPUBuffer) buffer.ptr(), 0, wgpuBufferGetSize((WGPUBuffer) buffer.ptr()));
 
     return *this;
   }
 
   RenderPass &RenderPass::set_index_buffer(const Buffer &buffer, IndexFormat format) {
     ASSERT(buffer.is_index(), "Invalid parameter");
-    wgpuRenderPassEncoderSetIndexBuffer(
-      (WGPURenderPassEncoder) webgpu_render_pass_encoder_,
-      (WGPUBuffer) buffer.ptr(),
-      (WGPUIndexFormat) format,
-      0,
-      wgpuBufferGetSize((WGPUBuffer) buffer.ptr())
-    );
+    wgpuRenderPassEncoderSetIndexBuffer((WGPURenderPassEncoder) webgpu_render_pass_encoder_, (WGPUBuffer) buffer.ptr(),
+                                        (WGPUIndexFormat) format, 0, wgpuBufferGetSize((WGPUBuffer) buffer.ptr()));
 
     return *this;
   }
 
   RenderPass &RenderPass::set_bind_group(usize idx, const BindGroup &bind_group) {
     auto webgpu_bind_group = (WGPUBindGroup) bind_group.into_webgpu();
-    wgpuRenderPassEncoderSetBindGroup(
-      (WGPURenderPassEncoder) webgpu_render_pass_encoder_,
-      idx,
-      webgpu_bind_group,
-      0,
-      nullptr
-    );
+    wgpuRenderPassEncoderSetBindGroup((WGPURenderPassEncoder) webgpu_render_pass_encoder_, idx, webgpu_bind_group, 0,
+                                      nullptr);
 
     wgpuBindGroupRelease(webgpu_bind_group);
     return *this;
   }
 
   RenderPass &RenderPass::draw_indexed(usize idx_count, usize first_idx) {
-    wgpuRenderPassEncoderDrawIndexed(
-      (WGPURenderPassEncoder) webgpu_render_pass_encoder_,
-      idx_count,
-      1,
-      first_idx,
-      0,
-      0
-    );
+    wgpuRenderPassEncoderDrawIndexed((WGPURenderPassEncoder) webgpu_render_pass_encoder_, idx_count, 1, first_idx, 0,
+                                     0);
 
     return *this;
   }
 
   RenderPass &RenderPass::draw(usize vertex_count, usize first_vertex) {
-    wgpuRenderPassEncoderDraw(
-      (WGPURenderPassEncoder) webgpu_render_pass_encoder_,
-      vertex_count,
-      1,
-      first_vertex,
-      0
-    );
+    wgpuRenderPassEncoderDraw((WGPURenderPassEncoder) webgpu_render_pass_encoder_, vertex_count, 1, first_vertex, 0);
 
     return *this;
   }
@@ -1381,4 +1363,6 @@ namespace Flock::Graphics::WebGPU {
     wgpuQueueSubmit(webgpu_queue, 1, &cmd_buf);
     wgpuCommandBufferRelease(cmd_buf);
   }
-}
+
+
+} // namespace Flock::Graphics::WebGPU

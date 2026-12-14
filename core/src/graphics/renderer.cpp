@@ -1,13 +1,9 @@
 #include "graphics/renderer.hpp"
 
 namespace Flock::Graphics {
-  void RenderResourceCache::set_loader(AssetLoader &loader) {
-    loader_ = &loader;
-  }
+  void RenderResourceCache::set_loader(AssetLoader &loader) { loader_ = &loader; }
 
-  void RenderResourceCache::set_renderer(Renderer &renderer) {
-    renderer_ = &renderer;
-  }
+  void RenderResourceCache::set_renderer(Renderer &renderer) { renderer_ = &renderer; }
 
   RenderHandle<Mesh> RenderResourceCache::resolve(AssetHandle<Mesh> handle) {
     if (!renderer_ || !loader_) {
@@ -134,4 +130,4 @@ namespace Flock::Graphics {
       images_.remove(h);
     }
   }
-}
+} // namespace Flock::Graphics

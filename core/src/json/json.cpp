@@ -8,9 +8,7 @@ namespace Flock::JSON {
   // I know how bad all of this is, but here's the thing... I don't care
   // TODO: Better error logs with line and column numbers
 
-  Value Value::make_null() {
-    return {};
-  }
+  Value Value::make_null() { return {}; }
 
   Value Value::make_int(i64 value) {
     Value val{};
@@ -70,13 +68,13 @@ namespace Flock::JSON {
         boolean_ = other.boolean_;
         break;
       case Type::String:
-        new(&string_) String(other.string_);
+        new (&string_) String(other.string_);
         break;
       case Type::Array:
-        new(&array_) Array(other.array_);
+        new (&array_) Array(other.array_);
         break;
       case Type::Object:
-        new(&object_) Object(other.object_);
+        new (&object_) Object(other.object_);
         break;
       default:
         break;
@@ -119,13 +117,13 @@ namespace Flock::JSON {
         boolean_ = other.boolean_;
         break;
       case Type::String:
-        new(&string_) String(other.string_);
+        new (&string_) String(other.string_);
         break;
       case Type::Array:
-        new(&array_) Array(other.array_);
+        new (&array_) Array(other.array_);
         break;
       case Type::Object:
-        new(&object_) Object(other.object_);
+        new (&object_) Object(other.object_);
         break;
       default:
         break;
@@ -150,13 +148,9 @@ namespace Flock::JSON {
     }
   }
 
-  Type Value::type() const {
-    return type_;
-  }
+  Type Value::type() const { return type_; }
 
-  bool Value::is_null() const {
-    return type_ == Type::Null;
-  }
+  bool Value::is_null() const { return type_ == Type::Null; }
 
   const i64 *Value::as_integer() const {
     if (type_ != Type::Integer) {
@@ -274,7 +268,7 @@ namespace Flock::JSON {
       String    string = {};
       TokenType type   = TokenType::Identifier;
     };
-  }
+  } // namespace
 
   static Vec<Token> tokenize(const String &json) {
     Vec<Token> tokens = {};
@@ -415,7 +409,7 @@ namespace Flock::JSON {
   static Maybe<usize> parse_object(usize idx, const Vec<Token> &tokens, Object &obj);
 
   static Maybe<usize> parse_value(usize idx, const Vec<Token> &tokens, Value &value) {
-    usize       i              = idx;
+    usize i                    = idx;
     const auto &[string, type] = tokens[i];
     if (type == TokenType::String) {
       value = Value::make_string(tokens[i].string);
@@ -660,7 +654,5 @@ namespace Flock::JSON {
     return parse_tokens(tokens);
   }
 
-  String to_string(const Value &value) {
-    return value_to_string(value, 0);
-  }
-}
+  String to_string(const Value &value) { return value_to_string(value, 0); }
+} // namespace Flock::JSON

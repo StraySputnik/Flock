@@ -1,9 +1,7 @@
 #include "event/event.hpp"
 
 namespace Flock {
-  void EventHandler::push(OwnedRef<Event> &&event) {
-    events_.push(std::move(event));
-  }
+  void EventHandler::push(OwnedRef<Event> &&event) { events_.push(std::move(event)); }
 
   void EventHandler::dispatch(OwnedRef<Event> &&event) {
     for (const auto &callback: callbacks_) {
@@ -41,4 +39,4 @@ namespace Flock {
       dispatch(std::move(event));
     }
   }
-}
+} // namespace Flock

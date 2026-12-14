@@ -1,10 +1,10 @@
 #pragma once
 
-#include "common.hpp"
 #include "asset/asset.hpp"
+#include "common.hpp"
 #include "math/color.hpp"
 #include "math/transform.hpp"
-#include "math/vector.hpp"
+#include "math/vec.hpp"
 
 namespace Flock::Graphics {
   enum class FilterMode : u8 {
@@ -24,10 +24,10 @@ namespace Flock::Graphics {
   };
 
   struct FLK_API Mesh {
-    Vec<Vector3f> vertices   = {};
-    Vec<Vector3f> normals    = {};
-    Vec<Vector2f> tex_coords = {};
-    Vec<u32>      indices    = {};
+    Vec<Vec3f> vertices   = {};
+    Vec<Vec3f> normals    = {};
+    Vec<Vec2f> tex_coords = {};
+    Vec<u32>   indices    = {};
   };
 
   struct FLK_API Image {
@@ -35,13 +35,9 @@ namespace Flock::Graphics {
     u32           width  = 0;
     u32           height = 0;
 
-    Color4u8 &get_pixel(u32 x, u32 y) {
-      return pixels[y * width + x];
-    }
+    Color4u8 &get_pixel(u32 x, u32 y) { return pixels[y * width + x]; }
 
-    const Color4u8 &get_pixel(u32 x, u32 y) const {
-      return pixels[y * width + x];
-    }
+    const Color4u8 &get_pixel(u32 x, u32 y) const { return pixels[y * width + x]; }
 
     Image generate_mipmap(u8 level) const;
   };
@@ -83,7 +79,6 @@ namespace Flock::Graphics {
   };
 
   struct FLK_API PointLight {
-    Vector3f position  = {};
     Color3u8 color     = Color3u8::white();
     f32      intensity = 1.0f;
     f32      range     = 1.0f;
@@ -91,11 +86,8 @@ namespace Flock::Graphics {
   };
 
   struct FLK_API DirectLight {
-    Vector3f position  = {};
-    Vector3f direction = {};
     Color3u8 color     = Color3u8::white();
     f32      intensity = 1.0f;
-    f32      range     = 1.0f;
   };
 
   struct FLK_API AmbientLight {
@@ -114,16 +106,14 @@ namespace Flock::Graphics {
       f32 fov_y = 60.0f;
     };
 
-    Matrix4f view_matrix() const {
-      return transform.view_matrix();
-    }
+    Mat4x4f view_matrix() const { return transform.view_matrix(); }
 
-    Matrix4f projection_matrix(f32 aspect_ratio) const {
+    Mat4x4f projection_matrix(f32 aspect_ratio) const {
       if (projection == Projection::Perspective) {
-        return Matrix4f::perspective(fov_y, aspect_ratio, near, far);
+        return Mat4x4f::perspective(fov_y, aspect_ratio, near, far);
       }
 
-      return Matrix4f::orthographic(size, aspect_ratio, near, far);
+      return Mat4x4f::orthographic(size, aspect_ratio, near, far);
     }
   };
 
@@ -131,19 +121,19 @@ namespace Flock::Graphics {
     AssetHandle<Mesh>     mesh     = {};
     AssetHandle<Material> material = {};
   };
-}
+} // namespace Flock::Graphics
 
 namespace Flock {
-  using Graphics::Mesh;
-  using Graphics::Image;
-  using Graphics::Texture2D;
-  using Graphics::Texture;
-  using Graphics::Shader;
-  using Graphics::Material;
-  using Graphics::Projection;
-  using Graphics::PointLight;
-  using Graphics::DirectLight;
   using Graphics::AmbientLight;
   using Graphics::Camera;
+  using Graphics::DirectLight;
+  using Graphics::Image;
+  using Graphics::Material;
+  using Graphics::Mesh;
   using Graphics::MeshRenderer;
-}
+  using Graphics::PointLight;
+  using Graphics::Projection;
+  using Graphics::Shader;
+  using Graphics::Texture;
+  using Graphics::Texture2D;
+} // namespace Flock

@@ -12,9 +12,7 @@ namespace Flock {
       usize      state_or_next_idx = INACTIVE_BUCKET;
       Pair<K, V> pair;
 
-      bool is_active() const {
-        return state_or_next_idx != INACTIVE_BUCKET;
-      }
+      bool is_active() const { return state_or_next_idx != INACTIVE_BUCKET; }
     };
 
     Vec<Bucket> buckets_           = {};
@@ -26,9 +24,7 @@ namespace Flock {
     static constexpr f32   LOAD_FACTOR     = 0.5f;
     static constexpr usize INACTIVE_BUCKET = INVALID - 1;
 
-    HashMap() {
-      buckets_.resize(INITIAL_VEC_LEN);
-    }
+    HashMap() { buckets_.resize(INITIAL_VEC_LEN); }
 
     void clear() {
       buckets_.clear();
@@ -43,17 +39,11 @@ namespace Flock {
       elem_count_ = 0;
     }
 
-    usize capacity() const {
-      return buckets_.capacity() + collision_buckets_.capacity();
-    }
+    usize capacity() const { return buckets_.capacity() + collision_buckets_.capacity(); }
 
-    usize len() const {
-      return elem_count_;
-    }
+    usize len() const { return elem_count_; }
 
-    bool is_empty() const {
-      return len() == 0;
-    }
+    bool is_empty() const { return len() == 0; }
 
     void rehash() {
       if (buckets_.is_empty()) {
@@ -155,9 +145,7 @@ namespace Flock {
       return nullptr;
     }
 
-    bool has(const K &key) {
-      return get(key) != nullptr;
-    }
+    bool has(const K &key) { return get(key) != nullptr; }
 
     V &operator[](const K &key) {
       if (!has(key)) {
@@ -276,21 +264,13 @@ namespace Flock {
       friend bool operator==(const ConstIter &a, const ConstIter &b) { return a.idx_ == b.idx_; }
     };
 
-    Iter begin() {
-      return Iter(*this, 0);
-    }
+    Iter begin() { return Iter(*this, 0); }
 
-    Iter end() {
-      return Iter(*this, buckets_.len() + collision_buckets_.len());
-    }
+    Iter end() { return Iter(*this, buckets_.len() + collision_buckets_.len()); }
 
-    ConstIter begin() const {
-      return ConstIter(*this, 0);
-    }
+    ConstIter begin() const { return ConstIter(*this, 0); }
 
-    ConstIter end() const {
-      return ConstIter(*this, buckets_.len() + collision_buckets_.len());
-    }
+    ConstIter end() const { return ConstIter(*this, buckets_.len() + collision_buckets_.len()); }
 
   private:
     void insert_impl(K key, V value) {
@@ -314,4 +294,4 @@ namespace Flock {
       }
     }
   };
-}
+} // namespace Flock

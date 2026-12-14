@@ -1,4 +1,5 @@
-// Code adapted from: https://github.com/MartinWeigel/Quaternion/blob/master/Quaternion.c
+// Code adapted from:
+// https://github.com/MartinWeigel/Quaternion/blob/master/Quaternion.c
 //
 // Copyright 2018 Martin Weigel <mail@MartinWeigel.com>
 //
@@ -20,16 +21,16 @@
 
 #include "common.hpp"
 #include "math.hpp"
-#include "vector.hpp"
+#include "vec.hpp"
 
 namespace Flock::Math {
-  struct FLK_API Quaternion {
+  struct FLK_API Quat {
     f32 x = 0, y = 0, z = 0, w = 1;
 
-    static Quaternion axis_angle(Vector3f axis, f32 angle_degrees) {
-      Quaternion quat{};
-      const f32  cos_theta = cosf(angle_degrees * DEG_TO_RAD / 2.0f);
-      const f32  sin_theta = sinf(angle_degrees * DEG_TO_RAD / 2.0f);
+    static Quat axis_angle(Vec3f axis, f32 angle_degrees) {
+      Quat      quat{};
+      const f32 cos_theta = cosf(angle_degrees * DEG_TO_RAD / 2.0f);
+      const f32 sin_theta = sinf(angle_degrees * DEG_TO_RAD / 2.0f);
 
       quat.w = cos_theta;
       quat.x = sin_theta * axis.x;
@@ -39,35 +40,33 @@ namespace Flock::Math {
     }
 
     // ZXY Rotation Order
-    static Quaternion euler(Vector3f euler_angles_degrees) {
+    static Quat euler(Vec3f euler_angles_degrees) {
       auto [x, y, z] = euler_angles_degrees;
       return euler(x, y, z);
     }
 
     // ZXY Rotation Order
-    static Quaternion euler(f32 x_degrees, f32 y_degrees, f32 z_degrees) {
-      Quaternion quat{};
-      const f32  ax = x_degrees * DEG_TO_RAD;
-      const f32  ay = y_degrees * DEG_TO_RAD;
-      const f32  az = z_degrees * DEG_TO_RAD;
+    static Quat euler(f32 x_degrees, f32 y_degrees, f32 z_degrees) {
+      Quat quat{};
 
-      const f32 cy = cosf(ay / 2.0f);
-      const f32 sy = sinf(ay / 2.0f);
-      const f32 cz = cosf(az / 2.0f);
-      const f32 sz = sinf(az / 2.0f);
-      const f32 cx = cosf(ax / 2.0f);
-      const f32 sx = sinf(ax / 2.0f);
+      f32 sx = sinf(x_degrees * DEG_TO_RAD);
+      f32 cx = cosf(x_degrees * DEG_TO_RAD);
+      f32 sy = sinf(y_degrees * DEG_TO_RAD);
+      f32 cy = cosf(y_degrees * DEG_TO_RAD);
+      f32 sz = sinf(z_degrees * DEG_TO_RAD);
+      f32 cz = cosf(z_degrees * DEG_TO_RAD);
 
-      quat.w = cy * cx * cz - sz * sx * sy;
-      quat.x = cy * sx * cz - sz * cx * sy;
-      quat.y = sy * cx * cz + cz * sx * sy;
-      quat.z = cy * cx * sz + sz * sx * cy;
+      quat.w = sqrtf(1.0 + cy * cz + cy * cx - sy * sz * sx + cz * cx) / 2.0f;
+      f32 w4 = 4.0 * quat.w;
+      quat.x = (cz * sx + cy * sx + sy * sz * cx) / w4;
+      quat.y = (sy * cz + sy * cx + cy * sz * sx) / w4;
+      quat.z = (-sy * sx + cy * sz * cx + sz) / w4;
 
       return quat;
     }
 
-    Quaternion conjugate() const {
-      Quaternion quat{};
+    Quat conjugate() const {
+      Quat quat{};
       quat.x = -x;
       quat.y = -y;
       quat.z = -z;
@@ -75,34 +74,24 @@ namespace Flock::Math {
       return quat;
     }
 
-    f32 magnitude() const {
-      return sqrtf(sqr_magnitude());
-    }
+    f32 magnitude() const { return sqrtf(sqr_magnitude()); }
 
-    f32 sqr_magnitude() const {
-      return x * x + y * y + z * z + w * w;
-    }
+    f32 sqr_magnitude() const { return x * x + y * y + z * z + w * w; }
 
-    Quaternion normalized() const {
-      return *this / magnitude();
-    }
+    Quat normalized() const { return *this / magnitude(); }
 
-    Quaternion &normalize() {
+    Quat &normalize() {
       *this /= magnitude();
       return *this;
     }
 
-    Quaternion inverse() const {
-      return conjugate() / sqr_magnitude();
-    }
+    Quat inverse() const { return conjugate() / sqr_magnitude(); }
 
-    f32 dot(const Quaternion &other) const {
-      return x * other.x + y * other.y + z * other.z + w * other.w;
-    }
+    f32 dot(const Quat &other) const { return x * other.x + y * other.y + z * other.z + w * other.w; }
 
-    Quaternion slerp(const Quaternion &other, f32 t) const {
-      Quaternion result;
-      const f32  cos_half_theta = w * other.w + x * other.x + y * other.y + z * other.z;
+    Quat slerp(const Quat &other, f32 t) const {
+      Quat      result;
+      const f32 cos_half_theta = w * other.w + x * other.x + y * other.y + z * other.z;
 
       // if q1=q2 or qa=-q2 then theta = 0 and we can return qa
       if (fabs(cos_half_theta) >= 1.0) {
@@ -132,10 +121,10 @@ namespace Flock::Math {
       return result;
     }
 
-    Vector3f euler_angles() const {
+    Vec3f euler_angles() const {
       // ZYX Rotation Order
 
-      Vector3f  result{};
+      Vec3f     result{};
       const f32 test = x * y + z * w;
       if (test > 0.499) {
         // singularity at north pole
@@ -166,15 +155,16 @@ namespace Flock::Math {
       return result * RAD_TO_DEG;
     }
 
-    Matrix4f to_matrix() const {
-      Matrix4f mat = Matrix4f::identity();
+    Mat4x4f to_matrix() const {
+      Mat4x4f mat = Mat4x4f::identity();
 
       const f32 ww = w * w;
       const f32 xx = x * x;
       const f32 yy = y * y;
       const f32 zz = z * z;
 
-      // inv (inverse square length) is only required if quaternion is not already normalised
+      // inv (inverse square length) is only required if quaternion is not already
+      // normalised
       const f32 inv = 1 / (xx + yy + zz + ww);
 
       mat.get(0, 0) = (xx - yy - zz + ww) * inv; // since sqw + sqx + sqy + sqz =1/invs*invs
@@ -198,8 +188,8 @@ namespace Flock::Math {
       return mat;
     }
 
-    Quaternion operator+(const Quaternion &other) const {
-      Quaternion quat{};
+    Quat operator+(const Quat &other) const {
+      Quat quat{};
       quat.x = x + other.x;
       quat.y = y + other.y;
       quat.z = z + other.z;
@@ -207,8 +197,8 @@ namespace Flock::Math {
       return quat;
     }
 
-    Quaternion operator-(const Quaternion &other) const {
-      Quaternion quat{};
+    Quat operator-(const Quat &other) const {
+      Quat quat{};
       quat.x = x - other.x;
       quat.y = y - other.y;
       quat.z = z - other.z;
@@ -216,8 +206,8 @@ namespace Flock::Math {
       return quat;
     }
 
-    Quaternion operator*(const Quaternion &other) const {
-      Quaternion quat{};
+    Quat operator*(const Quat &other) const {
+      Quat quat{};
       quat.x = w * other.x + other.w * x + y * other.z - other.y * z;
       quat.y = w * other.y + other.w * y + z * other.x - other.z * x;
       quat.z = w * other.z + other.w * z + x * other.y - other.x * y;
@@ -225,12 +215,10 @@ namespace Flock::Math {
       return quat;
     }
 
-    Quaternion operator/(const Quaternion &other) const {
-      return *this * other.inverse();
-    }
+    Quat operator/(const Quat &other) const { return *this * other.inverse(); }
 
-    Quaternion operator*(f32 other) const {
-      Quaternion quat{};
+    Quat operator*(f32 other) const {
+      Quat quat{};
       quat.x = x * other;
       quat.y = y * other;
       quat.z = z * other;
@@ -238,8 +226,8 @@ namespace Flock::Math {
       return quat;
     }
 
-    Quaternion operator/(f32 other) const {
-      Quaternion quat{};
+    Quat operator/(f32 other) const {
+      Quat quat{};
       quat.x = x / other;
       quat.y = y / other;
       quat.z = z / other;
@@ -247,40 +235,40 @@ namespace Flock::Math {
       return quat;
     }
 
-    Quaternion &operator+=(const Quaternion &other) {
+    Quat &operator+=(const Quat &other) {
       *this = *this + other;
       return *this;
     }
 
-    Quaternion &operator-=(const Quaternion &other) {
+    Quat &operator-=(const Quat &other) {
       *this = *this - other;
       return *this;
     }
 
-    Quaternion &operator*=(const Quaternion &other) {
+    Quat &operator*=(const Quat &other) {
       *this = *this * other;
       return *this;
     }
 
-    Quaternion &operator/=(const Quaternion &other) {
+    Quat &operator/=(const Quat &other) {
       *this = *this / other;
       return *this;
     }
 
-    Quaternion &operator*=(f32 other) {
+    Quat &operator*=(f32 other) {
       *this = *this * other;
       return *this;
     }
 
-    Quaternion &operator/=(f32 other) {
+    Quat &operator/=(f32 other) {
       *this = *this / other;
       return *this;
     }
   };
 
   template<typename T>
-  Vector3<T> Vector3<T>::operator*(const Quaternion &q) const {
-    Vector3   p{};
+  Vec3<T> Vec3<T>::operator*(const Quat &q) const {
+    Vec3      p{};
     const f32 ww = q.w * q.w;
     const f32 xx = q.x * q.x;
     const f32 yy = q.y * q.y;
@@ -300,12 +288,12 @@ namespace Flock::Math {
   }
 
   template<typename T>
-  Vector3<T> &Vector3<T>::operator*=(const Quaternion &quat) {
+  Vec3<T> &Vec3<T>::operator*=(const Quat &quat) {
     *this = *this * quat;
     return *this;
   }
-}
+} // namespace Flock::Math
 
 namespace Flock {
-  using Math::Quaternion;
+  using Math::Quat;
 }

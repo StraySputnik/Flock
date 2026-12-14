@@ -5,14 +5,10 @@
 #include "platform/window.hpp"
 
 namespace Flock {
-  namespace SDL {
-    Vec<OwnedRef<Event>> FLK_API poll_events();
-  }
-
   class FLK_API SDLWindow : public Window {
     inline static usize window_count_ = 0;
 
-    void *               window_ptr_   = nullptr;
+    void                *window_ptr_   = nullptr;
     WindowConfig         config_       = {};
     bool                 should_close_ = false;
     Vec<OwnedRef<Event>> events_       = {};
@@ -42,4 +38,4 @@ namespace Flock {
   private:
     SDLWindow() = default;
   };
-}
+} // namespace Flock

@@ -1,12 +1,12 @@
 #pragma once
 
-#include "common.hpp"
 #include "collect/hash_map.hpp"
 #include "collect/string.hpp"
+#include "common.hpp"
 #include "debug/print.hpp"
 
 #ifdef PLATFORM_WINDOWS
-# include <windows.h>
+#include <windows.h>
 #endif
 
 namespace Flock::Debug {
@@ -31,8 +31,7 @@ namespace Flock::Debug {
     ansi_enabled = true;
   }
 #else
-  inline void enable_ansi() {
-  }
+  inline void enable_ansi() {}
 #endif
 
   enum LogLevel : u8 {
@@ -102,13 +101,9 @@ namespace Flock::Debug {
       return loggers_[name.to_string()];
     }
 
-    static void remove(const StringSlice name) {
-      loggers_.remove(name.to_string());
-    }
+    static void remove(const StringSlice name) { loggers_.remove(name.to_string()); }
 
-    static Logger *get(const char *name) {
-      return loggers_.get(String(name));
-    }
+    static Logger *get(const char *name) { return loggers_.get(String(name)); }
 
     static Logger &get_or_make(const char *name, const LoggerConfig &config = {}) {
       if (!get(name)) {
@@ -126,13 +121,9 @@ namespace Flock::Debug {
       return *get(name);
     }
 
-    static Logger *get(const StringSlice name) {
-      return loggers_.get(name.to_string());
-    }
+    static Logger *get(const StringSlice name) { return loggers_.get(name.to_string()); }
 
-    void configure(const LoggerConfig &config) {
-      config_ = config;
-    }
+    void configure(const LoggerConfig &config) { config_ = config; }
 
     template<typename... Args>
     void log(const LogLevel level, const char *fmt, Args... args) {
@@ -191,4 +182,4 @@ namespace Flock::Debug {
       return log(Fatal, fmt, args...);
     }
   };
-}
+} // namespace Flock::Debug

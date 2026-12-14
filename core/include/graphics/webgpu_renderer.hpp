@@ -1,9 +1,10 @@
 #pragma once
 
 #include "common.hpp"
-#include "renderer.hpp"
+#include "graphics/graphics.hpp"
 #include "graphics/webgpu/webgpu.hpp"
 #include "platform/window.hpp"
+#include "renderer.hpp"
 
 namespace Flock::Graphics {
   class FLK_API WebGPURenderer : public Renderer {
@@ -63,25 +64,17 @@ namespace Flock::Graphics {
     void render(const SceneGraph &scene) override;
 
   private:
-    void           render(WebGPU::RenderView &render_view, const SceneGraph &scene);
-    WebGPU::Buffer make_vs_buf(const RenderObject &object, const SceneGraph &scene) const;
-    WebGPU::Buffer make_fs_buf(const RenderObject &object, const SceneGraph &scene) const;
-    WebGPU::Buffer make_light_buf(const SceneGraph &scene) const;
-    void           draw(
-      WebGPU::RenderPass & pass,
-      Vec<WebGPU::Buffer> &buf_vec,
-      const RenderObject & object,
-      const SceneGraph &   scene
-    );
+    WebGPU::Buffer make_camera_buf(const Camera &camera) const;
+    WebGPU::Buffer make_material_buf(Color4u8 base_color, f32 metallic, f32 roughness, f32 normal_scale) const;
+    WebGPU::Buffer make_object_buf(Mat4x4f model) const;
+    WebGPU::Buffer make_light_buf(const Vec<Light> &lights, const AmbientLight &ambient) const;
+    void           draw(WebGPU::RenderPass &pass, Vec<WebGPU::Buffer> &buf_vec, Vec<WebGPU::TextureView> &view_vec,
+                        const RenderObject &object);
 
-    WebGPU::Texture bake_shadow_maps(const SceneGraph &scene);
-    WebGPU::Texture bake_shadow_map(const DirectLight &light, const SceneGraph &scene);
-
-    WebGPURenderer(BumpAllocator &&alloc, WebGPU::Surface &&surf, RenderConfig cfg)
-      : surface_(std::move(surf)), frame_allocator_(std::move(alloc)), config_(std::move(cfg)) {
-    }
+    WebGPURenderer(BumpAllocator &&alloc, WebGPU::Surface &&surf, RenderConfig cfg) :
+        surface_(std::move(surf)), frame_allocator_(std::move(alloc)), config_(std::move(cfg)) {}
   };
-}
+} // namespace Flock::Graphics
 
 namespace Flock {
   using Graphics::WebGPURenderer;

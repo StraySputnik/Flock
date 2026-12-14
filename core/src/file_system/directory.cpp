@@ -23,7 +23,7 @@ namespace Flock::FileSystem {
       bool   is_directory = false;
       bool   is_file      = false;
     };
-  }
+  } // namespace
 
 #if defined(PLATFORM_WINDOWS)
 
@@ -180,15 +180,13 @@ namespace Flock::FileSystem {
     return stat(filepath.to_native_string().c_str(), &st) == 0 && S_ISDIR(st.st_mode);
   }
 
-  static void make_directory(const String &path) {
-    mkdir(path.c_str(), 0755);
-  }
+  static void make_directory(const String &path) { mkdir(path.c_str(), 0755); }
 
 #endif
 
   bool Directory::make(const Filepath &filepath) {
     const String full   = filepath.to_native_string();
-    const char * chars  = full.c_str();
+    const char  *chars  = full.c_str();
     String       prefix = {};
 
     for (usize i = 0; chars[i]; ++i) {
@@ -249,4 +247,4 @@ namespace Flock::FileSystem {
 
     return result;
   }
-}
+} // namespace Flock::FileSystem

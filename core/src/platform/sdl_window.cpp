@@ -1,6 +1,8 @@
 #include "platform/sdl_window.hpp"
 
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_audio.h>
+#include <SDL3/SDL_keyboard.h>
 
 #if PLATFORM_WINDOWS
 #include <windows.h>
@@ -15,27 +17,7 @@ namespace Flock {
     return true;
   }
 
-  static void stop_sdl() {
-    SDL_Quit();
-  }
-
-  Vec<OwnedRef<Event>> SDL::poll_events() {
-    Vec<OwnedRef<Event>> stack = {};
-    SDL_Event            event = {};
-    while (SDL_PollEvent(&event)) {
-      switch (event.type) {
-        case SDL_EVENT_WINDOW_CLOSE_REQUESTED: {
-          OwnedRef<Event> e = OwnedRef<Event>::make(WindowClosedEvent{event.window.windowID});
-          stack.push(std::move(e));
-          break;
-        }
-        default:
-          break;
-      }
-    }
-
-    return stack;
-  }
+  static void stop_sdl() { SDL_Quit(); }
 
   Maybe<SDLWindow> SDLWindow::make(WindowConfig config) {
     if (window_count_ == 0) {
@@ -49,12 +31,7 @@ namespace Flock {
       flags |= SDL_WINDOW_METAL;
     }
 
-    SDL_Window *window_ptr = SDL_CreateWindow(
-      config.name.first(),
-      config.width,
-      config.height,
-      flags
-    );
+    SDL_Window *window_ptr = SDL_CreateWindow(config.name.first(), config.width, config.height, flags);
 
     if (!window_ptr) {
       return {};
@@ -97,9 +74,7 @@ namespace Flock {
     return *this;
   }
 
-  SDLWindow::~SDLWindow() {
-    release();
-  }
+  SDLWindow::~SDLWindow() { release(); }
 
   void SDLWindow::release() {
     if (!window_ptr_) {
@@ -116,20 +91,16 @@ namespace Flock {
     should_close_ = false;
   }
 
-  void SDLWindow::resize(u16 w, u16 h) {
-    SDL_SetWindowSize((SDL_Window *) window_ptr_, w, h);
-  }
+  void SDLWindow::resize(u16 w, u16 h) { SDL_SetWindowSize((SDL_Window *) window_ptr_, w, h); }
 
-  void SDLWindow::rename(StringSlice new_name) {
-    SDL_SetWindowTitle((SDL_Window *) window_ptr_, new_name.first());
-  }
+  void SDLWindow::rename(StringSlice new_name) { SDL_SetWindowTitle((SDL_Window *) window_ptr_, new_name.first()); }
 
   void SDLWindow::consume_events(Vec<OwnedRef<Event>> &events) {
     Vec<OwnedRef<Event>> new_stack = {};
     new_stack.reserve(events.len());
     while (!events.is_empty()) {
       OwnedRef<Event> event        = events.pop().move();
-      const auto *    window_event = (WindowEvent *) (event.get());
+      const auto     *window_event = (WindowEvent *) (event.get());
       if (window_event->get_window_id() == id()) {
         if (event->get_type_id() == get_type_id<WindowClosedEvent>()) {
           should_close_ = true;
@@ -161,13 +132,9 @@ namespace Flock {
     return StringSlice(c_str, strlen(c_str));
   }
 
-  WindowID SDLWindow::id() const {
-    return SDL_GetWindowID((SDL_Window *) window_ptr_);
-  }
+  WindowID SDLWindow::id() const { return SDL_GetWindowID((SDL_Window *) window_ptr_); }
 
-  bool SDLWindow::should_close() const {
-    return should_close_;
-  }
+  bool SDLWindow::should_close() const { return should_close_; }
 
   NativeWindow SDLWindow::native_window() const {
     SDL_PropertiesID p = SDL_GetWindowProperties((SDL_Window *) window_ptr_);
@@ -194,4 +161,4 @@ namespace Flock {
 
     return native;
   }
-}
+} // namespace Flock

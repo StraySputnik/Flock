@@ -16,4 +16,4 @@ namespace Flock::FileSystem {
     static Maybe<Vec<DirectoryEntry>> list(const Filepath &filepath, bool recursive = false);
     static Maybe<Vec<Filepath>>       list_files(const Filepath &filepath, bool recursive = false);
   };
-}
+} // namespace Flock::FileSystem

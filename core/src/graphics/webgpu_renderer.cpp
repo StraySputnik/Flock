@@ -6,90 +6,115 @@ namespace Flock::Graphics {
   static constexpr usize MAX_LIGHTS = 16;
 
   namespace {
-    struct alignas(16) VSParams {
-      Matrix4f model = Matrix4f::identity();
-      Matrix4f view  = Matrix4f::identity();
-      Matrix4f proj  = Matrix4f::identity();
+    struct alignas(16) WGSLCamera {
+      Mat4x4f view_proj = Mat4x4f::identity();
+      Vec3f   position  = {};
     };
 
-    struct alignas(16) FSParams {
-      Vector4f color      = {1.0, 0.0, 1.0, 1.0};
-      Vector3f camera_pos = {0.0, 0.0, 0.0};
-      f32      _pad0      = 0.0f;
-      Vector3f ambient    = {0.0, 0.0, 0.0};
-      f32      roughness  = 0.0f;
-      f32      metallic   = 0.0f;
-    };
-
-    struct alignas(16) Light {
-      Vector3f color     = Vector3f::one();
-      f32      _pad0     = 0.0f;
-      Vector3f position  = Vector3f::zero();
-      f32      intensity = 0.0f;
-      f32      range     = 0.0f;
-      f32      falloff   = 0.0f;
+    struct alignas(16) WGSLLight {
+      Vec3f position  = {};
+      f32   range     = 0.0f;
+      Vec3f direction = {};
+      u32   kind      = 0;
+      Vec3f color     = {};
+      f32   intensity = 0.0f;
     };
 
     struct alignas(16) LightParams {
-      Array<Light, MAX_LIGHTS> lights = {};
-      u32                      count  = 0;
+      Vec3f                        ambient_color = {};
+      u32                          light_count   = 0;
+      Array<WGSLLight, MAX_LIGHTS> lights        = {};
     };
-  }
+
+    struct alignas(16) WGSLMaterial {
+      Vec4f base_color_factor = {};
+      f32   metallic_factor   = 0.0f;
+      f32   roughness_factor  = 0.0f;
+      f32   normal_scale      = 0.0f;
+    };
+
+    struct alignas(16) WGSLObject {
+      Mat4x4f model = Mat4x4f::identity();
+    };
+  } // namespace
 
   static constexpr usize FRAME_ALLOCATOR_SIZE = 1024 * 1024;
+  static constexpr u32   LIGHT_KIND_DIRECT    = 0;
+  static constexpr u32   LIGHT_KIND_POINT     = 1;
 
   const WebGPU::VertexLayout VERTEX_LAYOUT = WebGPU::VertexLayout{}
-      .push(0, WebGPU::VertexFormat::Float32x3)
-      .push(1, WebGPU::VertexFormat::Float32x3)
-      .push(2, WebGPU::VertexFormat::Float32x2);
+                                                 .push(0, WebGPU::VertexFormat::Float32x3)
+                                                 .push(1, WebGPU::VertexFormat::Float32x3)
+                                                 .push(2, WebGPU::VertexFormat::Float32x2);
 
-  const WebGPU::BindGroupLayout GROUP0 = WebGPU::BindGroupLayout{}
-      .vs_uniform(0, sizeof(VSParams))
-      .fs_uniform(1, sizeof(FSParams))
-      .texture(2).sampler(3)
-      .texture(4).sampler(5)
-      .texture(6).sampler(7);
+  const WebGPU::BindGroupLayout GROUP0 =
+      WebGPU::BindGroupLayout{}
+          .uniform({.binding = 0, .size = sizeof(WGSLCamera), .vertex = true, .fragment = true})
+          .uniform({.binding = 1, .size = sizeof(LightParams), .fragment = true});
+
+  const WebGPU::BindGroupLayout SHADOW_GROUP0 =
+      WebGPU::BindGroupLayout{}.uniform({.binding = 0, .size = sizeof(WGSLCamera), .vertex = true, .fragment = true});
 
   const WebGPU::BindGroupLayout GROUP1 = WebGPU::BindGroupLayout{}
-      .uniform(0, sizeof(LightParams));
+                                             .uniform({.binding = 0, .size = sizeof(WGSLMaterial), .fragment = true})
+                                             .sampler({.binding = 1, .fragment = true})
+                                             .texture({.binding = 2, .fragment = true})
+                                             .texture({.binding = 3, .fragment = true})
+                                             .texture({.binding = 4, .fragment = true});
+
+  const WebGPU::BindGroupLayout GROUP2 =
+      WebGPU::BindGroupLayout{}.uniform({.binding = 0, .size = sizeof(WGSLObject), .vertex = true});
 
   static WebGPU::AddressMode to_webgpu(WrapMode wrap_mode) {
     switch (wrap_mode) {
-      case WrapMode::Clamp: return WebGPU::AddressMode::ClampToEdge;
-      case WrapMode::Mirror: return WebGPU::AddressMode::MirrorRepeat;
-      case WrapMode::Repeat: return WebGPU::AddressMode::Repeat;
-      default: PANIC();
+      case WrapMode::Clamp:
+        return WebGPU::AddressMode::ClampToEdge;
+      case WrapMode::Mirror:
+        return WebGPU::AddressMode::MirrorRepeat;
+      case WrapMode::Repeat:
+        return WebGPU::AddressMode::Repeat;
+      default:
+        PANIC();
     }
   }
 
   static WebGPU::FilterMode to_webgpu(FilterMode filter_mode) {
     switch (filter_mode) {
-      case FilterMode::Linear: return WebGPU::FilterMode::Linear;
-      case FilterMode::Nearest: return WebGPU::FilterMode::Nearest;
-      default: PANIC();
+      case FilterMode::Linear:
+        return WebGPU::FilterMode::Linear;
+      case FilterMode::Nearest:
+        return WebGPU::FilterMode::Nearest;
+      default:
+        PANIC();
     }
   }
 
   Maybe<WebGPURenderer> WebGPURenderer::make(const Window &window, RenderConfig config) {
-    Maybe surface = WebGPU::Surface::make(
-      window, {
-        .width        = window.width(),
-        .height       = window.height(),
-        .present_mode = config.v_sync ? WebGPU::PresentMode::FIFO : WebGPU::PresentMode::Mailbox,
-        .color_format = WebGPU::TextureFormat::RGBA8UNSrgb
-      }
-    );
-
-    if (!surface) {
-      surface = WebGPU::Surface::make(
-        window, {
-          .width        = window.width(),
-          .height       = window.height(),
-          .present_mode = config.v_sync ? WebGPU::PresentMode::FIFO : WebGPU::PresentMode::Mailbox,
-          .color_format = WebGPU::TextureFormat::BGRA8UNSrgb
-        }
-      );
+    WebGPU::TextureFormat format  = WebGPU::TextureFormat::None;
+    auto                  formats = WebGPU::Surface::supported_color_formats(window);
+    if (formats.is_empty()) {
+      LOG_ERR("Failed to create renderer: %s", "No supported color formats for surface");
+      return {};
     }
+
+    for (auto fmt: formats) {
+      if (fmt == WebGPU::TextureFormat::RGBA8UNSrgb || fmt == WebGPU::TextureFormat::BGRA8UNSrgb) {
+        format = fmt;
+        break;
+      }
+    }
+
+    if (format == WebGPU::TextureFormat::None) {
+      format = formats[0];
+    }
+
+    Maybe surface = WebGPU::Surface::make(
+        window, {
+                    .width        = window.width(),
+                    .height       = window.height(),
+                    .present_mode = config.v_sync ? WebGPU::PresentMode::FIFO : WebGPU::PresentMode::Mailbox,
+                    .color_format = format,
+                });
 
     if (!surface) {
       LOG_ERR("Failed to create renderer: %s", "Surface creation failed");
@@ -108,26 +133,22 @@ namespace Flock::Graphics {
   }
 
   bool WebGPURenderer::is_valid(RenderHandle<Mesh> handle) {
-    return handle.id != INVALID_RENDERER_ID &&
-           handle.id < meshes_.len() &&
+    return handle.id != INVALID_RENDERER_ID && handle.id < meshes_.len() &&
            handle.version == meshes_[handle.id].version;
   }
 
   bool WebGPURenderer::is_valid(RenderHandle<Shader> handle) {
-    return handle.id != INVALID_RENDERER_ID &&
-           handle.id < shaders_.len() &&
+    return handle.id != INVALID_RENDERER_ID && handle.id < shaders_.len() &&
            handle.version == shaders_[handle.id].version;
   }
 
   bool WebGPURenderer::is_valid(RenderHandle<Image> handle) {
-    return handle.id != INVALID_RENDERER_ID &&
-           handle.id < textures_.len() &&
+    return handle.id != INVALID_RENDERER_ID && handle.id < textures_.len() &&
            handle.version == textures_[handle.id].version;
   }
 
   bool WebGPURenderer::is_valid(RenderHandle<Sampler> handle) {
-    return handle.id != INVALID_RENDERER_ID &&
-           handle.id < samplers_.len() &&
+    return handle.id != INVALID_RENDERER_ID && handle.id < samplers_.len() &&
            handle.version == samplers_[handle.id].version;
   }
 
@@ -146,9 +167,9 @@ namespace Flock::Graphics {
     }
 
     Maybe vertex = WebGPU::Buffer::make({
-      .size     = vertex_data.size(),
-      .copy_dst = true,
-      .vertex   = true,
+        .size     = vertex_data.size(),
+        .copy_dst = true,
+        .vertex   = true,
     });
 
     if (!vertex) {
@@ -164,15 +185,15 @@ namespace Flock::Graphics {
       id          = mesh_free_list_.pop().get();
       version     = meshes_[id].version;
       meshes_[id] = {
-        .vertex  = vertex.move(),
-        .version = version,
+          .vertex  = vertex.move(),
+          .version = version,
       };
     } else {
       id      = meshes_.len();
       version = 0;
       meshes_.push({
-        .vertex  = vertex.move(),
-        .version = version,
+          .vertex  = vertex.move(),
+          .version = version,
       });
     }
 
@@ -181,11 +202,14 @@ namespace Flock::Graphics {
 
   RenderHandle<Shader> WebGPURenderer::upload(const String &source) {
     Maybe pipeline = WebGPU::RenderPipeline::compile({
-      .wgsl_source       = source,
-      .vertex_layout     = VERTEX_LAYOUT,
-      .bind_group0       = GROUP0,
-      .bind_group1       = GROUP1,
-      .multisample_count = config_.multisample_count,
+        .wgsl_source       = source,
+        .vertex_layout     = VERTEX_LAYOUT,
+        .bind_group0       = GROUP0,
+        .bind_group1       = GROUP1,
+        .bind_group2       = GROUP2,
+        .color_format      = surface_.color_format(),
+        .depth_format      = WebGPU::TextureFormat::Depth32F,
+        .multisample_count = config_.multisample_count,
     });
 
     if (!pipeline.has_value()) {
@@ -199,15 +223,15 @@ namespace Flock::Graphics {
       id           = shader_free_list_.pop().get();
       version      = shaders_[id].version;
       shaders_[id] = {
-        .pipeline = pipeline.move(),
-        .version  = version,
+          .pipeline = pipeline.move(),
+          .version  = version,
       };
     } else {
       id      = shaders_.len();
       version = 0;
       shaders_.push({
-        .pipeline = pipeline.move(),
-        .version  = version,
+          .pipeline = pipeline.move(),
+          .version  = version,
       });
     }
 
@@ -216,11 +240,11 @@ namespace Flock::Graphics {
 
   RenderHandle<Image> WebGPURenderer::upload(const Image &image) {
     Maybe tex = WebGPU::Texture::make({
-      .width           = image.width,
-      .height          = image.height,
-      .mip_level_count = 1,
-      .binding         = true,
-      .copy_dst        = true,
+        .width           = image.width,
+        .height          = image.height,
+        .mip_level_count = 1,
+        .binding         = true,
+        .copy_dst        = true,
     });
 
     if (!tex) {
@@ -229,10 +253,7 @@ namespace Flock::Graphics {
     }
 
     WebGPU::TextureWriteConfig cfg{
-      .pixel_count    = image.width * image.height,
-      .pixels_per_row = image.width,
-      .mip_level      = 0
-    };
+        .pixel_count = image.width * image.height, .pixels_per_row = image.width, .mip_level = 0};
 
     tex->write(image.pixels.ptr(), cfg);
 
@@ -242,15 +263,15 @@ namespace Flock::Graphics {
       id            = texture_free_list_.pop().get();
       version       = textures_[id].version;
       textures_[id] = {
-        .texture = tex.move(),
-        .version = version,
+          .texture = tex.move(),
+          .version = version,
       };
     } else {
       id      = textures_.len();
       version = 0;
       textures_.push({
-        .texture = tex.move(),
-        .version = version,
+          .texture = tex.move(),
+          .version = version,
       });
     }
 
@@ -259,13 +280,13 @@ namespace Flock::Graphics {
 
   RenderHandle<Sampler> WebGPURenderer::upload(const Sampler &sampler) {
     Maybe smpl = WebGPU::Sampler::make({
-      .address_mode_u  = to_webgpu(sampler.wrap_mode),
-      .address_mode_v  = to_webgpu(sampler.wrap_mode),
-      .address_mode_w  = to_webgpu(sampler.wrap_mode),
-      .mag_filter      = to_webgpu(sampler.mag_filter),
-      .min_filter      = to_webgpu(sampler.min_filter),
-      .mipmap_filter   = to_webgpu(sampler.mipmap_filter),
-      .mip_level_count = 1,
+        .address_mode_u  = to_webgpu(sampler.wrap_mode),
+        .address_mode_v  = to_webgpu(sampler.wrap_mode),
+        .address_mode_w  = to_webgpu(sampler.wrap_mode),
+        .mag_filter      = to_webgpu(sampler.mag_filter),
+        .min_filter      = to_webgpu(sampler.min_filter),
+        .mipmap_filter   = to_webgpu(sampler.mipmap_filter),
+        .mip_level_count = 1,
     });
 
     if (!smpl) {
@@ -279,15 +300,15 @@ namespace Flock::Graphics {
       id            = sampler_free_list_.pop().get();
       version       = samplers_[id].version;
       samplers_[id] = {
-        .sampler = smpl.move(),
-        .version = version,
+          .sampler = smpl.move(),
+          .version = version,
       };
     } else {
       id      = samplers_.len();
       version = 0;
       samplers_.push({
-        .sampler = smpl.move(),
-        .version = version,
+          .sampler = smpl.move(),
+          .version = version,
       });
     }
 
@@ -331,7 +352,7 @@ namespace Flock::Graphics {
   }
 
   void WebGPURenderer::resize_viewport(u16 width, u16 height) {
-    surface_.configure({.width = width, .height = height});
+    surface_.configure({.width = width, .height = height, .color_format = surface_.color_format()});
     aspect_ratio_ = f32(width) / f32(height);
   }
 
@@ -339,153 +360,182 @@ namespace Flock::Graphics {
     frame_allocator_.set_global();
 
     Maybe target = WebGPU::Texture::target(surface_);
-    if (!target) {
+    Maybe depth  = WebGPU::Texture::make({
+         .width             = target->width(),
+         .height            = target->height(),
+         .format            = WebGPU::TextureFormat::Depth32F,
+         .multisample_count = config_.multisample_count,
+         .render            = true,
+    });
+
+    if (!target || !depth) {
       return;
     }
 
-    Maybe render_view = WebGPU::RenderView::make(target.get(), {.multisample_count = config_.multisample_count});
-    if (!render_view) {
+    WebGPU::TextureFormat target_view_format = WebGPU::TextureFormat::None;
+    if (!WebGPU::is_srgb(target->format())) {
+      target_view_format = WebGPU::to_srgb(target->format());
+      if (target_view_format == WebGPU::TextureFormat::None) {
+        LOG_ERR("Faile to render scene: %s", "Unsupported surface texture format");
+        return;
+      }
+    } else {
+      target_view_format = target->format();
+    }
+
+    Maybe target_view = WebGPU::TextureView::make(target.get(), {.format = target_view_format});
+    Maybe depth_view  = WebGPU::TextureView::make(depth.get(), {});
+
+    if (!target_view || !depth_view) {
       return;
     }
 
-    render(render_view.get(), scene);
+    WebGPU::RenderView render_view{};
+    render_view.set_color(target_view.get());
+    render_view.set_depth(depth_view.get());
 
+    Maybe<WebGPU::Texture>     msaa      = {};
+    Maybe<WebGPU::TextureView> msaa_view = {};
+    if (config_.multisample_count > 1) {
+      msaa = WebGPU::Texture::make({
+          .width             = target->width(),
+          .height            = target->height(),
+          .format            = target->format(),
+          .multisample_count = config_.multisample_count,
+          .render            = true,
+      });
+
+      if (!msaa) {
+        return;
+      }
+
+      msaa_view = WebGPU::TextureView::make(msaa.get(), {});
+
+      if (!msaa_view) {
+        return;
+      }
+
+      render_view.set_msaa(msaa_view.get());
+    }
+
+    Color4u8           clear_color = scene.background_color;
+    WebGPU::RenderPass pass        = WebGPU::RenderPass::begin(render_view, {.clear_color = clear_color}).move();
+
+    WebGPU::Buffer    camera_buf = make_camera_buf(scene.camera);
+    WebGPU::Buffer    light_buf  = make_light_buf(scene.lights, scene.ambient_light);
+    WebGPU::BindGroup bind0      = WebGPU::BindGroup::begin(GROUP0);
+    bind0.uniform(0, camera_buf).uniform(1, light_buf);
+
+    pass.set_bind_group(0, bind0);
+
+    Vec<WebGPU::Buffer>      obj_buffers = {};
+    Vec<WebGPU::TextureView> tex_views   = {};
+    for (auto obj: scene.opaque_objects) {
+      if (!is_valid(obj.shader)) {
+        continue;
+      }
+
+      WebGPU::RenderPipeline &pipeline = shaders_[obj.shader.id].pipeline;
+      pass.set_pipeline(pipeline);
+      draw(pass, obj_buffers, tex_views, obj);
+    }
+
+    pass.submit();
+    obj_buffers.clear();
     frame_allocator_.reset();
     Allocator::pop_global();
     surface_.present();
   }
 
-  void WebGPURenderer::render(WebGPU::RenderView &render_view, const SceneGraph &scene) {
-    WebGPU::Texture default_tex = WebGPU::Texture::make({
-      .width    = 1,
-      .height   = 1,
-      .binding  = true,
-      .copy_dst = true,
-    }).move();
+  WebGPU::Buffer WebGPURenderer::make_camera_buf(const Camera &camera) const {
+    WGSLCamera cam{};
+    cam.position  = camera.transform.position;
+    cam.view_proj = camera.view_matrix() * camera.projection_matrix(aspect_ratio_);
 
-    Color4u8 white = Color4u8::white();
-    default_tex.write(&white, {.pixel_count = 1, .pixels_per_row = 1});
-    WebGPU::Sampler default_smpl = WebGPU::Sampler::make({}).move();
+    WebGPU::Buffer buf = WebGPU::Buffer::make({.size = sizeof(WGSLCamera), .copy_dst = true, .uniform = true}).move();
 
-    Color4u8           clear_color = scene.background_color;
-    WebGPU::RenderPass pass        = WebGPU::RenderPass::begin(render_view, {.clear_color = clear_color}).move();
-
-    WebGPU::Buffer    light_buf = make_light_buf(scene);
-    WebGPU::BindGroup bind1     = WebGPU::BindGroup::begin(GROUP1).uniform(0, light_buf);
-    pass.set_bind_group(1, bind1);
-
-    Vec<WebGPU::Buffer> obj_buffers = {};
-    for (auto obj: scene.opaque_objects) {
-      draw(pass, obj_buffers, obj, scene);
-    }
-
-    pass.submit();
-    obj_buffers.clear();
+    buf.write(&cam, sizeof(cam));
+    return buf;
   }
 
-  WebGPU::Buffer WebGPURenderer::make_vs_buf(const RenderObject &object, const SceneGraph &scene) const {
-    VSParams vs_params{
-      .model = object.transform,
-      .view  = scene.camera.view_matrix(),
-      .proj  = scene.camera.projection_matrix(aspect_ratio_),
-    };
+  WebGPU::Buffer WebGPURenderer::make_material_buf(Color4u8 base_color, f32 metallic, f32 roughness,
+                                                   f32 normal_scale) const {
+    WGSLMaterial mat{};
+    mat.base_color_factor = base_color.normalized();
+    mat.metallic_factor   = metallic;
+    mat.roughness_factor  = roughness;
+    mat.normal_scale      = normal_scale;
 
-    WebGPU::Buffer vs_buf = WebGPU::Buffer::make({
-      .size = sizeof(VSParams), .copy_dst = true, .uniform = true
-    }).move();
+    WebGPU::Buffer buf = WebGPU::Buffer::make({.size = sizeof(WGSLMaterial), .copy_dst = true, .uniform = true}).move();
 
-    vs_buf.write(&vs_params, sizeof(vs_params));
-    return vs_buf;
+    buf.write(&mat, sizeof(mat));
+    return buf;
   }
 
-  WebGPU::Buffer WebGPURenderer::make_fs_buf(const RenderObject &object, const SceneGraph &scene) const {
-    FSParams fs_params{
-      .color      = object.color.normalized(),
-      .camera_pos = scene.camera.transform.position,
-      .ambient    = scene.ambient_light.color.normalized() * scene.ambient_light.intensity,
-      .roughness  = object.roughness,
-      .metallic   = object.metallic,
-    };
+  WebGPU::Buffer WebGPURenderer::make_object_buf(Mat4x4f model) const {
+    WGSLObject obj{};
+    obj.model = model;
 
-    WebGPU::Buffer fs_buf = WebGPU::Buffer::make({
-      .size = sizeof(FSParams), .copy_dst = true, .uniform = true
-    }).move();
+    WebGPU::Buffer buf = WebGPU::Buffer::make({.size = sizeof(WGSLObject), .copy_dst = true, .uniform = true}).move();
 
-    fs_buf.write(&fs_params, sizeof(fs_params));
-    return fs_buf;
+    buf.write(&obj, sizeof(obj));
+    return buf;
   }
 
-  WebGPU::Buffer WebGPURenderer::make_light_buf(const SceneGraph &scene) const {
-    auto lights = Vec<Light>(scene.point_lights.len() + scene.direct_lights.len());
-    for (auto [position, color, intensity, range, falloff]: scene.point_lights) {
-      lights.push({
-        .color     = color.normalized(),
-        .position  = position,
-        .intensity = intensity,
-        .range     = range,
-        .falloff   = falloff,
-      });
-    }
-
-    for (const auto &[position, direction, color, intensity, range]: scene.direct_lights) {
-      lights.push({
-        .color     = color.normalized(),
-        .position  = -direction.normalized(),
-        .intensity = intensity,
-        .range     = range,
-        .falloff   = 0.0f,
-      });
+  WebGPU::Buffer WebGPURenderer::make_light_buf(const Vec<Light> &lights, const AmbientLight &ambient) const {
+    auto wgsl_lights = Vec<WGSLLight>(lights.len());
+    for (Light light: lights) {
+      if (light.type == LightType::Direct) {
+        Vec3f direction = (Vec3f(0.0f, 0.0f, 1.0f) * light.transform.rotation).normalized();
+        wgsl_lights.push(WGSLLight{
+            .direction = direction,
+            .kind      = LIGHT_KIND_DIRECT,
+            .color     = light.direct.color.normalized(),
+            .intensity = light.direct.intensity,
+        });
+      } else {
+        wgsl_lights.push({
+            .position  = light.transform.position,
+            .range     = light.point.range,
+            .kind      = LIGHT_KIND_POINT,
+            .color     = light.point.color.normalized(),
+            .intensity = light.point.intensity,
+        });
+      }
     }
 
     LightParams light_params = {};
-    for (usize i = 0; i < light_params.lights.len() && i < lights.len(); i++) {
+    for (usize i = 0; i < light_params.lights.len() && i < wgsl_lights.len(); i++) {
       // TODO: sort based on distance to camera
-      light_params.lights[i].color     = lights[i].color.normalized();
-      light_params.lights[i].position  = lights[i].position;
-      light_params.lights[i].range     = lights[i].range;
-      light_params.lights[i].falloff   = lights[i].falloff;
-      light_params.lights[i].intensity = lights[i].intensity;
-      light_params.count               = i + 1;
+      light_params.lights[i]   = wgsl_lights[i];
+      light_params.light_count = i + 1;
     }
 
-    WebGPU::Buffer light_buf = WebGPU::Buffer::make({
-      .size = sizeof(LightParams), .copy_dst = true, .uniform = true
-    }).move();
+    light_params.ambient_color = ambient.color.normalized() * ambient.intensity;
+
+    WebGPU::Buffer light_buf =
+        WebGPU::Buffer::make({.size = sizeof(LightParams), .copy_dst = true, .uniform = true}).move();
 
     light_buf.write(&light_params, sizeof(light_params));
     return light_buf;
   }
 
-  void WebGPURenderer::draw(
-    WebGPU::RenderPass & pass,
-    Vec<WebGPU::Buffer> &buf_vec,
-    const RenderObject & object,
-    const SceneGraph &   scene
-  ) {
-    static WebGPU::Texture default_tex = WebGPU::Texture::make({
-      .width    = 1,
-      .height   = 1,
-      .binding  = true,
-      .copy_dst = true,
-    }).move();
+  void WebGPURenderer::draw(WebGPU::RenderPass &pass, Vec<WebGPU::Buffer> &buf_vec, Vec<WebGPU::TextureView> &view_vec,
+                            const RenderObject &object) {
+    static WebGPU::Texture default_tex =
+        WebGPU::Texture::white({.width = 1, .height = 1, .binding = true, .copy_dst = true}).move();
 
     static WebGPU::Sampler default_smpl = WebGPU::Sampler::make({}).move();
 
-    Color4u8 white = Color4u8::white();
-    default_tex.write(&white, {.pixel_count = 1, .pixels_per_row = 1});
-
-    if (!is_valid(object.shader) || !is_valid(object.mesh)) {
+    if (!is_valid(object.mesh)) {
       return;
     }
 
-    WebGPU::RenderPipeline &pipeline       = shaders_[object.shader.id].pipeline;
-    WebGPU::Buffer &        vertex         = meshes_[object.mesh.id].vertex;
-    WebGPU::Texture *       color_tex      = nullptr;
-    WebGPU::Sampler *       color_smpl     = nullptr;
-    WebGPU::Texture *       roughness_tex  = nullptr;
-    WebGPU::Sampler *       roughness_smpl = nullptr;
-    WebGPU::Texture *       metallic_tex   = nullptr;
-    WebGPU::Sampler *       metallic_smpl  = nullptr;
+    WebGPU::Buffer  &vertex        = meshes_[object.mesh.id].vertex;
+    WebGPU::Texture *color_tex     = nullptr;
+    WebGPU::Sampler *color_smpl    = nullptr;
+    WebGPU::Texture *roughness_tex = nullptr;
+    WebGPU::Texture *metallic_tex  = nullptr;
 
     if (is_valid(object.color_texture) && is_valid(object.color_sampler)) {
       color_tex  = &textures_[object.color_texture.id].texture;
@@ -496,72 +546,41 @@ namespace Flock::Graphics {
     }
 
     if (is_valid(object.roughness_texture) && is_valid(object.roughness_sampler)) {
-      roughness_tex  = &textures_[object.roughness_texture.id].texture;
-      roughness_smpl = &samplers_[object.roughness_sampler.id].sampler;
+      roughness_tex = &textures_[object.roughness_texture.id].texture;
     } else {
-      roughness_tex  = &default_tex;
-      roughness_smpl = &default_smpl;
+      roughness_tex = &default_tex;
     }
 
     if (is_valid(object.metallic_texture) && is_valid(object.metallic_sampler)) {
-      metallic_tex  = &textures_[object.metallic_texture.id].texture;
-      metallic_smpl = &samplers_[object.metallic_sampler.id].sampler;
+      metallic_tex = &textures_[object.metallic_texture.id].texture;
     } else {
-      metallic_tex  = &default_tex;
-      metallic_smpl = &default_smpl;
+      metallic_tex = &default_tex;
     }
 
-    WebGPU::Buffer vs_buf = make_vs_buf(object, scene);
-    WebGPU::Buffer fs_buf = make_fs_buf(object, scene);
+    WebGPU::TextureView color_view     = WebGPU::TextureView::make(*color_tex, {}).move();
+    WebGPU::TextureView roughness_view = WebGPU::TextureView::make(*roughness_tex, {}).move();
+    WebGPU::TextureView metallic_view  = WebGPU::TextureView::make(*metallic_tex, {}).move();
 
-    WebGPU::BindGroup bind0 = WebGPU::BindGroup::begin(GROUP0);
-    bind0.uniform(0, vs_buf)
-        .uniform(1, fs_buf)
-        .texture(2, *color_tex).sampler(3, *color_smpl)
-        .texture(4, *roughness_tex).sampler(5, *roughness_smpl)
-        .texture(6, *metallic_tex).sampler(7, *metallic_smpl);
+    WebGPU::Buffer obj_buf = make_object_buf(object.transform);
+    WebGPU::Buffer mat_buf = make_material_buf(object.color, object.metallic, object.roughness, 0.0f);
 
-    pass.set_pipeline(pipeline)
-        .set_vertex_buffer(0, vertex)
-        .set_bind_group(0, bind0)
-        .draw(vertex.size() / VERTEX_LAYOUT.stride());
+    WebGPU::BindGroup bind1 = WebGPU::BindGroup::begin(GROUP1);
+    bind1.uniform(0, mat_buf)
+        .sampler(1, *color_smpl)
+        .texture(2, color_view)
+        .texture(3, roughness_view)
+        .texture(4, metallic_view);
 
-    buf_vec.push(std::move(vs_buf));
-    buf_vec.push(std::move(fs_buf));
+    WebGPU::BindGroup bind2 = WebGPU::BindGroup::begin(GROUP2).uniform(0, obj_buf);
+
+    pass.set_bind_group(1, bind1).set_bind_group(2, bind2).set_vertex_buffer(0, vertex).draw(vertex.size() /
+                                                                                             VERTEX_LAYOUT.stride());
+
+    buf_vec.push(std::move(obj_buf));
+    buf_vec.push(std::move(mat_buf));
+    view_vec.push(std::move(color_view));
+    view_vec.push(std::move(roughness_view));
+    view_vec.push(std::move(metallic_view));
   }
 
-  WebGPU::Texture WebGPURenderer::bake_shadow_maps(const SceneGraph &scene) {
-    UNIMPLEMENTED();
-  }
-
-  WebGPU::Texture WebGPURenderer::bake_shadow_map(const DirectLight &light, const SceneGraph &scene) {
-    WebGPU::Texture texture = WebGPU::Texture::make(
-      {
-        .width    = 2048,
-        .height   = 2048,
-        .format   = WebGPU::TextureFormat::Depth32F,
-        .binding  = true,
-        .copy_dst = true,
-        .render   = true,
-      }
-    ).move();
-
-    WebGPU::RenderView view = WebGPU::RenderView::make(
-      texture, {
-        .depth_format      = WebGPU::TextureFormat::Depth32F,
-        .multisample_count = 1,
-      }
-    ).move();
-
-    Transform transform{};
-    transform.position = light.position;
-
-    SceneGraph shadow_scene{
-      .opaque_objects = scene.opaque_objects,
-      .camera         = {.transform = transform, .projection = Projection::Orthographic}
-    };
-
-    render(view, shadow_scene);
-    return texture;
-  }
-}
+} // namespace Flock::Graphics

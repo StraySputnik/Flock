@@ -17,12 +17,9 @@ namespace Flock::Asset {
 
     Handle() = default;
 
-    explicit Handle(ID id) : id(id) {
-    }
+    explicit Handle(ID id) : id(id) {}
 
-    explicit Handle(const char *filepath) {
-      id = hash(filepath, strlen(filepath));
-    }
+    explicit Handle(const char *filepath) { id = hash(filepath, strlen(filepath)); }
 
     bool is_valid() const { return id != INVALID_ID; }
     bool is_invalid() const { return id == INVALID_ID; }
@@ -30,11 +27,11 @@ namespace Flock::Asset {
     bool operator==(const Handle &other) const { return id == other.id; }
     bool operator!=(const Handle &other) const { return id != other.id; }
   };
-}
+} // namespace Flock::Asset
 
 namespace Flock {
   using AssetID = Asset::ID;
 
   template<typename T>
   using AssetHandle = Asset::Handle<T>;
-}
+} // namespace Flock
