@@ -4,6 +4,7 @@
 #include "common.hpp"
 #include "ecs/ecs.hpp"
 #include "graphics/webgpu_renderer.hpp"
+#include "input/input.hpp"
 #include "platform/sdl_window.hpp"
 #include "platform/window.hpp"
 
@@ -39,6 +40,25 @@ namespace Flock {
 
     void reset();
     void set_time_ns(i64 time);
+  };
+
+  class FLK_API InputState {
+    HashMap<Key, bool>         keys_down_          = {};
+    HashMap<MouseButton, bool> mouse_buttons_down_ = {};
+    Vec2i                      cursor_pos_         = {};
+    Vec2i                      cursor_delta_       = {};
+
+  public:
+    void consume_events(Vec<OwnedRef<Event>> &events);
+
+    bool is_key_down(Key key) const;
+    bool is_key_up(Key key) const;
+
+    bool is_mouse_down(MouseButton button) const;
+    bool is_mouse_up(MouseButton button) const;
+
+    Vec2i cursor_pos() const;
+    Vec2i cursor_delta() const;
   };
 
   class FLK_API Plugin {
@@ -124,8 +144,10 @@ namespace Flock {
     void run();
 
   private:
-    explicit App(AssetLoader &&asset_loader, SDLWindow &&window, WebGPURenderer &&renderer) :
-        asset_loader_(std::move(asset_loader)), window_(std::move(window)), renderer_(std::move(renderer)) {}
+    explicit App(AssetLoader &&asset_loader, SDLWindow &&window,
+                 WebGPURenderer &&renderer) :
+        asset_loader_(std::move(asset_loader)), window_(std::move(window)),
+        renderer_(std::move(renderer)) {}
 
     bool is_running() const;
 

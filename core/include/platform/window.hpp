@@ -7,22 +7,15 @@
 namespace Flock {
   using WindowID = u32;
 
-  class WindowEvent : public Event {
+  class WindowClosedEvent : public Event {
     WindowID window_id_ = 0;
 
   public:
-    EVENT(WindowEvent)
-
-    explicit WindowEvent(WindowID id) : window_id_(id) {}
-
-    WindowID get_window_id() const { return window_id_; }
-  };
-
-  class WindowClosedEvent : public WindowEvent {
-  public:
     EVENT(WindowClosedEvent)
 
-    explicit WindowClosedEvent(WindowID id) : WindowEvent(id) {}
+    explicit WindowClosedEvent(WindowID id) : window_id_(id) {}
+
+    WindowID window_id() const { return window_id_; }
   };
 
   struct FLK_API WindowConfig {

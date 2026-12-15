@@ -1,14 +1,21 @@
 #include "app.hpp"
 
+#include "input/input.hpp"
 #include "platform/sdl.hpp"
 #include "time/time.hpp"
 
 namespace Flock {
-  f32 Clock::time() const { return f32(current_time_ns_ - start_time_ns_) / 1'000'000'000.0; }
+  f32 Clock::time() const {
+    return f32(current_time_ns_ - start_time_ns_) / 1'000'000'000.0;
+  }
 
-  f32 Clock::delta_time() const { return f32(current_time_ns_ - prev_time_ns_) / 1'000'000'000.0; }
+  f32 Clock::delta_time() const {
+    return f32(current_time_ns_ - prev_time_ns_) / 1'000'000'000.0;
+  }
 
-  void Clock::reset() { start_time_ns_ = current_time_ns_ = current_time_ns_ = 0; }
+  void Clock::reset() {
+    start_time_ns_ = current_time_ns_ = current_time_ns_ = 0;
+  }
 
   void Clock::set_time_ns(i64 time) {
     prev_time_ns_    = current_time_ns_;
@@ -23,8 +30,69 @@ namespace Flock {
     }
   }
 
+  void InputState::consume_events(Vec<OwnedRef<Event>> &events) {
+    cursor_delta_ = {};
+
+    Vec<OwnedRef<Event>> new_stack = {};
+    new_stack.reserve(events.len());
+    while (!events.is_empty()) {
+      OwnedRef<Event> event = events.pop().move();
+      if (event->is_type<KeyPressedEvent>()) {
+        KeyPressedEvent &e  = event->as<KeyPressedEvent>();
+        keys_down_[e.key()] = true;
+      } else if (event->is_type<KeyReleasedEvent>()) {
+        KeyReleasedEvent &e = event->as<KeyReleasedEvent>();
+        keys_down_[e.key()] = false;
+      } else if (event->is_type<MouseButtonPressedEvent>()) {
+        MouseButtonPressedEvent &e      = event->as<MouseButtonPressedEvent>();
+        mouse_buttons_down_[e.button()] = true;
+      } else if (event->is_type<MouseButtonReleasedEvent>()) {
+        MouseButtonReleasedEvent &e     = event->as<MouseButtonReleasedEvent>();
+        mouse_buttons_down_[e.button()] = false;
+      } else if (event->is_type<CursorMovedEvent>()) {
+        CursorMovedEvent &e   = event->as<CursorMovedEvent>();
+        Vec2i             pos = {e.new_x(), e.new_y()};
+        cursor_delta_         = pos - cursor_pos_;
+        cursor_pos_           = pos;
+      } else {
+        new_stack.push(std::move(event));
+      }
+    }
+
+    events = std::move(new_stack);
+  }
+
+  bool InputState::is_key_down(Key key) const {
+    const bool *down = keys_down_.get(key);
+    if (!down) {
+      return false;
+    }
+
+    return *down;
+  }
+
+  bool InputState::is_key_up(Key key) const { return !is_key_down(key); }
+
+  bool InputState::is_mouse_down(MouseButton button) const {
+    const bool *down = mouse_buttons_down_.get(button);
+    if (!down) {
+      return false;
+    }
+
+    return *down;
+  }
+
+  bool InputState::is_mouse_up(MouseButton button) const {
+    return !is_mouse_down(button);
+  }
+
+  Vec2i InputState::cursor_pos() const { return cursor_pos_; }
+
+  Vec2i InputState::cursor_delta() const { return cursor_delta_; }
+
   void RenderPlugin::build(App &app) {
-    app.register_comps<Transform, PointLight, DirectLight, Camera, MeshRenderer>();
+    app.register_comps<Transform, PointLight, DirectLight, Camera,
+                       MeshRenderer>();
 
     app.add_resource<Camera>()
         .add_resource<AmbientLight>()
@@ -66,7 +134,8 @@ namespace Flock {
     }
     if (material.roughness_texture) {
       obj.roughness_texture = cache.resolve(material.roughness_texture->image);
-      obj.roughness_sampler = cache.resolve(material.roughness_texture->sampler);
+      obj.roughness_sampler =
+          cache.resolve(material.roughness_texture->sampler);
     }
     if (material.metallic_texture) {
       obj.metallic_texture = cache.resolve(material.metallic_texture->image);
@@ -161,6 +230,7 @@ namespace Flock {
     current_world_.add_resource<RenderResourceCache>();
     current_world_.add_resource(Assets{asset_loader_});
     current_world_.add_resource<Clock>();
+    current_world_.add_resource<InputState>();
 
     LOG_INF("%s", "Starting Application...");
     current_world_.execute(ECS::Stage::Start);
@@ -174,19 +244,21 @@ namespace Flock {
   void App::update() {
     Vec<OwnedRef<Event>> events = SDL::poll_events();
     window_.consume_events(events);
-
+    current_world_.get_resource<InputState>()->consume_events(events);
     current_world_.get_resource<Clock>()->set_time_ns(Time::monotonic_now_ns());
     current_world_.execute(ECS::Stage::Update);
   }
 
   void App::render() {
-    current_world_.get_resource<RenderResourceCache>()->set_loader(asset_loader_);
+    current_world_.get_resource<RenderResourceCache>()->set_loader(
+        asset_loader_);
     current_world_.get_resource<RenderResourceCache>()->set_renderer(renderer_);
     current_world_.get_resource<RenderResourceCache>()->collect();
 
     current_world_.execute(ECS::Stage::Render);
 
-    if (window_.width() != prev_window_width_ || window_.height() != prev_window_height_) {
+    if (window_.width() != prev_window_width_ ||
+        window_.height() != prev_window_height_) {
       renderer_.resize_viewport(window_.width(), window_.height());
       prev_window_width_  = window_.width();
       prev_window_height_ = window_.height();

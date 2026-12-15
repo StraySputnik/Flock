@@ -204,16 +204,16 @@ namespace Flock::Input {
   };
 
   class FLK_API CursorMovedEvent : public Event {
-    u32 new_x_ = 0;
-    u32 new_y_ = 0;
+    i32 new_x_ = 0;
+    i32 new_y_ = 0;
 
   public:
     EVENT(CursorMovedEvent)
 
-    CursorMovedEvent(u32 new_x, u32 new_y) : new_x_(new_x), new_y_(new_y) {}
+    CursorMovedEvent(i32 new_x, i32 new_y) : new_x_(new_x), new_y_(new_y) {}
 
-    u32 new_x() const;
-    u32 new_y() const;
+    i32 new_x() const;
+    i32 new_y() const;
   };
 } // namespace Flock::Input
 

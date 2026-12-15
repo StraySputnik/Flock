@@ -301,40 +301,39 @@ namespace Flock::SDL {
     while (SDL_PollEvent(&event)) {
       switch (event.type) {
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED: {
-          OwnedRef<Event> e = OwnedRef<Event>::make(WindowClosedEvent{event.window.windowID});
+          OwnedRef<Event> e =
+              OwnedRef<Event>::make(WindowClosedEvent{event.window.windowID});
           stack.push(std::move(e));
           break;
         }
         case SDL_EVENT_KEY_DOWN: {
-          OwnedRef<Event> e = OwnedRef<Event>::make(KeyPressedEvent{sdl_key_to_flock(event.key.key)});
+          OwnedRef<Event> e = OwnedRef<Event>::make(
+              KeyPressedEvent{sdl_key_to_flock(event.key.key)});
           stack.push(std::move(e));
-          LOG_INF("%s", "KEY DOWN");
           break;
         }
         case SDL_EVENT_KEY_UP: {
-          OwnedRef<Event> e = OwnedRef<Event>::make(KeyReleasedEvent{sdl_key_to_flock(event.key.key)});
+          OwnedRef<Event> e = OwnedRef<Event>::make(
+              KeyReleasedEvent{sdl_key_to_flock(event.key.key)});
           stack.push(std::move(e));
-          LOG_INF("%s", "KEY UP");
           break;
         }
         case SDL_EVENT_MOUSE_BUTTON_DOWN: {
-          OwnedRef<Event> e =
-              OwnedRef<Event>::make(MouseButtonPressedEvent{sdl_mouse_button_to_flock(event.button.button)});
+          OwnedRef<Event> e = OwnedRef<Event>::make(MouseButtonPressedEvent{
+              sdl_mouse_button_to_flock(event.button.button)});
           stack.push(std::move(e));
-          LOG_INF("%s", "MOUSE DOWN");
           break;
         }
         case SDL_EVENT_MOUSE_BUTTON_UP: {
-          OwnedRef<Event> e =
-              OwnedRef<Event>::make(MouseButtonReleasedEvent{sdl_mouse_button_to_flock(event.button.button)});
+          OwnedRef<Event> e = OwnedRef<Event>::make(MouseButtonReleasedEvent{
+              sdl_mouse_button_to_flock(event.button.button)});
           stack.push(std::move(e));
-          LOG_INF("%s", "MOUSE UP");
           break;
         }
         case SDL_EVENT_MOUSE_MOTION: {
-          OwnedRef<Event> e = OwnedRef<Event>::make(CursorMovedEvent(event.motion.x, event.motion.y));
+          OwnedRef<Event> e = OwnedRef<Event>::make(
+              CursorMovedEvent(i32(event.motion.x), i32(event.motion.y)));
           stack.push(std::move(e));
-          LOG_INF("MOUSE MOVE %f %f", event.motion.x, event.motion.y);
           break;
         }
         default:

@@ -11,7 +11,7 @@ A C++ game engine inspired by Bevy (hence the name).
 - [x] Asset loading
 - [x] Serialization
 - [x] Graphics
-- [ ] Input
+- [x] Input
 - [ ] Audio
 - [ ] Physics
 - [ ] In-game GUI

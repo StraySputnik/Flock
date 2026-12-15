@@ -7,6 +7,6 @@ namespace Flock::Input {
   MouseButton MouseButtonPressedEvent::button() const { return button_; }
   MouseButton MouseButtonReleasedEvent::button() const { return button_; }
 
-  u32 CursorMovedEvent::new_x() const { return new_x_; }
-  u32 CursorMovedEvent::new_y() const { return new_y_; }
+  i32 CursorMovedEvent::new_x() const { return new_x_; }
+  i32 CursorMovedEvent::new_y() const { return new_y_; }
 } // namespace Flock::Input

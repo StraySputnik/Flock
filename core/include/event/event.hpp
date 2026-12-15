@@ -7,12 +7,29 @@
 namespace Flock {
   class FLK_API Event {
   public:
-    virtual ~Event()             = default;
-    virtual TypeID get_type_id() = 0;
+    virtual ~Event()                   = default;
+    virtual TypeID get_type_id() const = 0;
+
+    template<typename T>
+    bool is_type() const {
+      return this->get_type_id() == Flock::get_type_id<T>();
+    }
+
+    template<typename T>
+    T &as() {
+      ASSERT(is_type<T>(), "Invalid conversion");
+      return *(T *) this;
+    }
+
+    template<typename T>
+    const T &as() const {
+      ASSERT(is_type<T>(), "Invalid consersion");
+      return *(const T *) this;
+    }
   };
 
-#define EVENT(t)                                                                                                       \
-  Flock::TypeID get_type_id() override { return Flock::get_type_id<t>(); }
+#define EVENT(t)                                                               \
+  Flock::TypeID get_type_id() const override { return Flock::get_type_id<t>(); }
 
   using EventCallback = void (*)(Event *event);
   using CallbackID    = usize;

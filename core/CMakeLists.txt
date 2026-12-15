@@ -25,6 +25,7 @@ target_sources(
         src/graphics/renderer.cpp
         src/ecs/ecs.cpp
         src/platform/sdl.cpp
+        src/input/input.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/include)

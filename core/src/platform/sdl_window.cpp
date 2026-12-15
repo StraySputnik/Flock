@@ -26,12 +26,14 @@ namespace Flock {
       }
     }
 
-    SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    SDL_WindowFlags flags =
+        SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
     if constexpr (MAC_OS) {
       flags |= SDL_WINDOW_METAL;
     }
 
-    SDL_Window *window_ptr = SDL_CreateWindow(config.name.first(), config.width, config.height, flags);
+    SDL_Window *window_ptr = SDL_CreateWindow(config.name.first(), config.width,
+                                              config.height, flags);
 
     if (!window_ptr) {
       return {};
@@ -91,21 +93,22 @@ namespace Flock {
     should_close_ = false;
   }
 
-  void SDLWindow::resize(u16 w, u16 h) { SDL_SetWindowSize((SDL_Window *) window_ptr_, w, h); }
+  void SDLWindow::resize(u16 w, u16 h) {
+    SDL_SetWindowSize((SDL_Window *) window_ptr_, w, h);
+  }
 
-  void SDLWindow::rename(StringSlice new_name) { SDL_SetWindowTitle((SDL_Window *) window_ptr_, new_name.first()); }
+  void SDLWindow::rename(StringSlice new_name) {
+    SDL_SetWindowTitle((SDL_Window *) window_ptr_, new_name.first());
+  }
 
   void SDLWindow::consume_events(Vec<OwnedRef<Event>> &events) {
     Vec<OwnedRef<Event>> new_stack = {};
     new_stack.reserve(events.len());
     while (!events.is_empty()) {
-      OwnedRef<Event> event        = events.pop().move();
-      const auto     *window_event = (WindowEvent *) (event.get());
-      if (window_event->get_window_id() == id()) {
-        if (event->get_type_id() == get_type_id<WindowClosedEvent>()) {
-          should_close_ = true;
-        }
-
+      OwnedRef<Event> event = events.pop().move();
+      if (event->is_type<WindowClosedEvent>() &&
+          event->as<WindowClosedEvent>().window_id() == id()) {
+        should_close_ = true;
         events_.push(std::move(event));
       } else {
         new_stack.push(std::move(event));
@@ -132,7 +135,9 @@ namespace Flock {
     return StringSlice(c_str, strlen(c_str));
   }
 
-  WindowID SDLWindow::id() const { return SDL_GetWindowID((SDL_Window *) window_ptr_); }
+  WindowID SDLWindow::id() const {
+    return SDL_GetWindowID((SDL_Window *) window_ptr_);
+  }
 
   bool SDLWindow::should_close() const { return should_close_; }
 
@@ -141,8 +146,9 @@ namespace Flock {
     NativeWindow     native{};
 
 #ifdef PLATFORM_WINDOWS
-    native.system    = WindowSystem::Win32;
-    native.handle    = SDL_GetPointerProperty(p, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
+    native.system = WindowSystem::Win32;
+    native.handle =
+        SDL_GetPointerProperty(p, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
     native.hinstance = GetModuleHandle(nullptr);
 #elifdef MAC_OS
     UNIMPLEMENTED();
@@ -150,12 +156,16 @@ namespace Flock {
     const char *drv = SDL_GetCurrentVideoDriver();
     if (drv && strcmp(drv, "wayland") == 0) {
       native.system  = WindowSystem::Wayland;
-      native.display = SDL_GetPointerProperty(p, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr);
-      native.handle  = SDL_GetPointerProperty(p, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr);
+      native.display = SDL_GetPointerProperty(
+          p, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr);
+      native.handle = SDL_GetPointerProperty(
+          p, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr);
     } else {
-      native.system     = WindowSystem::Xlib;
-      native.display    = SDL_GetPointerProperty(p, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr);
-      native.xlibWindow = (uint64_t) SDL_GetNumberProperty(p, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
+      native.system  = WindowSystem::Xlib;
+      native.display = SDL_GetPointerProperty(
+          p, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr);
+      native.xlibWindow = (uint64_t) SDL_GetNumberProperty(
+          p, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
     }
 #endif
 

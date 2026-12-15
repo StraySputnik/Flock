@@ -5,37 +5,36 @@ using namespace Flock::ECS;
 
 static void init(World &world) {
   world.spawn(
-    Transform{
-      .position = Vector3f(0.0f, 0.0f, 2.0f),
-      .rotation = Quaternion::euler(0.0f, -45.0f, 0.0f),
-    },
-    MeshRenderer{
-      .mesh     = AssetHandle<Mesh>("dragon.obj"),
-      .material = AssetHandle<Material>("mat.mat"),
-    }
-  );
+      Transform{
+          .position = Vec3f(0.0f, 0.0f, 2.0f),
+          .rotation = Quat::euler(0.0f, -45.0f, 0.0f),
+      },
+      MeshRenderer{
+          .mesh     = AssetHandle<Mesh>("dragon.obj"),
+          .material = AssetHandle<Material>("mat.mat"),
+      });
 
   world.spawn(
-    DirectLight{
-      .direction = -Vector3f(0.2f, 0.6f, -0.4f).normalized(),
-      .color     = Color3u8(255, 160, 40),
-      .intensity = 3.0f,
-      .range     = 10.0f,
-    }
-  );
-
-  world.spawn(
-    DirectLight{
-      .direction = -Vector3f(-0.2f, 0.6f, 0.4f).normalized(),
-      .color     = Color3u8(40, 160, 255),
-      .intensity = 3.0f,
-      .range     = 10.0f,
-    }
-  );
+      Transform{
+          .rotation = Quat::euler(45.0f, 45.0f, 0.0f),
+      },
+      DirectLight{
+          .color     = Color3u8(255, 255, 255),
+          .intensity = 2.0f,
+      });
 }
 
 static void rotate(World &world, Entity entity) {
-  world.get<Transform>(entity)->rotation *= Quaternion::euler(0.0f, 60.0f * world.get_resource<Clock>()->delta_time(), 0.0f);
+  if (!world.has<MeshRenderer>(entity)) {
+    return;
+  }
+  LOG_INF("%d, %d", world.get_resource<InputState>()->cursor_delta().x,
+          world.get_resource<InputState>()->cursor_delta().y);
+  world.get<Transform>(entity)->rotation *=
+      Quat::euler(0.0f,
+                  10.0f * world.get_resource<InputState>()->cursor_delta().x *
+                      world.get_resource<Clock>()->delta_time(),
+                  0.0f);
 }
 
 i32 main() {
